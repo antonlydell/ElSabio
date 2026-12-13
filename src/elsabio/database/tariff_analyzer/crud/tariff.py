@@ -61,8 +61,8 @@ def load_tariff_ids(
 
     Returns
     -------
-    model : elsabio.models.tariff_analyzer.CustomerGroupDataFrameModel
-        The loaded tariff_id:s.
+    tariff_ids : tuple[int, ...]
+        The loaded tariff_id:s in ascending order.
 
     result : elsabio.core.OperationResult
         The result of loading the tariff_id:s from the database.
