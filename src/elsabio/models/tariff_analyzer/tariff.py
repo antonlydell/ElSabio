@@ -9,6 +9,9 @@ r"""The tariff calculation models of the Tariff Analyzer module."""
 from enum import StrEnum
 from typing import ClassVar
 
+# Third party
+import pandas as pd
+
 # Local
 from elsabio.models.core import BaseDataFrameModel, DtypeMapping
 
@@ -135,6 +138,20 @@ class TariffDataFrameModel(BaseDataFrameModel):
     }
 
     parse_dates: ClassVar[list[str]] = [c_validity_start, c_validity_end, c_last_edited_at]
+
+    def last_valid_day(self) -> pd.Series:
+        r"""Get the last day on which each tariff is valid.
+
+        The last valid day is the day before the exclusive validity_end.
+
+        Returns
+        -------
+        pandas.Series
+            The last valid day of each tariff, in the order of the dataset.
+            The value is missing for a tariff that has no validity_end.
+        """
+
+        return self.df[self.c_validity_end] - pd.Timedelta(1, unit='D')
 
 
 class TariffCalculationDataFrameModel(BaseDataFrameModel):

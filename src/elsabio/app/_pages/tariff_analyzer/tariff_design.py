@@ -13,6 +13,7 @@ from elsabio.app._pages import REQUIRED_ROLES, Pages
 from elsabio.app.auth import authorized
 from elsabio.app.controllers.tariff_analyzer.tariff_design import controller
 from elsabio.app.info import APP_HOME_PAGE_URL, APP_ISSUES_PAGE_URL, MAINTAINER_INFO
+from elsabio.app.resources import cm, session_factory
 
 ABOUT = f"""Create, price and calculate the tariffs of the grid company.
 
@@ -35,7 +36,8 @@ def tariff_design_page() -> None:
         initial_sidebar_state='auto',
     )
 
-    controller()
+    with session_factory() as session:
+        controller(session=session, timezone=cm.timezone)
 
 
 if __name__ in {'__main__', '__page__'}:
