@@ -22,14 +22,21 @@ import pandas as pd
 import pytest
 import streamlit_passwordless as stp
 from streamlit.testing.v1 import AppTest
+from streamlit.testing.v1.element_tree import Selectbox
 
 # Local
 from elsabio.app import APP_PATH
+from elsabio.app.components import query_param_key
 from elsabio.app.controllers.sign_in import SIGN_IN_KEY
-from elsabio.app.views.tariff_analyzer.tariff_design import NO_TARIFFS_DEFINED
+from elsabio.app.state import QueryParam
+from elsabio.app.views.tariff_analyzer.tariff_design import (
+    NO_TARIFFS_DEFINED,
+    TARIFF_NOT_FOUND,
+    TariffDesignTab,
+)
 from elsabio.models.tariff_analyzer import TariffDataFrameModel
 from tests.config import APP_TEST_TIMEOUT, BUSINESS_TIMEZONE
-from tests.test_app.apptest import column_timezone
+from tests.test_app.apptest import address_value, column_timezone, switch_tab
 
 PAGE = '_pages/tariff_analyzer/tariff_design.py'
 TITLE = 'Tariff Design'
@@ -70,7 +77,7 @@ def page_always_included_in_router(tmp_path: Path) -> AppTest:
     return AppTest.from_file(str(router_path), default_timeout=APP_TEST_TIMEOUT)
 
 
-def open_tariff_design_page(at: AppTest, user: stp.User) -> AppTest:
+def open_tariff_design_page(at: AppTest, user: stp.User, **query_params: str) -> AppTest:
     r"""Sign in `user` and open the Tariff Design page from the navigation of the app.
 
     Parameters
@@ -81,6 +88,9 @@ def open_tariff_design_page(at: AppTest, user: stp.User) -> AppTest:
     user : streamlit_passwordless.User
         The user to sign in.
 
+    **query_params : str
+        The query parameters of the address of the page.
+
     Returns
     -------
     streamlit.testing.v1.AppTest
@@ -88,6 +98,7 @@ def open_tariff_design_page(at: AppTest, user: stp.User) -> AppTest:
     """
 
     at.session_state[stp.SK_USER] = user
+    at.query_params.update(query_params)
 
     return at.switch_page(PAGE).run()
 
@@ -108,6 +119,29 @@ def landed_on_sign_in(at: AppTest) -> bool:
     r"""Check if the signed in user landed on the Sign in page."""
 
     return any(c.key == SIGN_IN_KEY for c in at.container)
+
+
+def tariff_selector(at: AppTest) -> Selectbox[str]:
+    r"""Get the selectbox of the Tariff Design page that selects the tariff.
+
+    Parameters
+    ----------
+    at : streamlit.testing.v1.AppTest
+        The app test with the Tariff Design page open.
+
+    Returns
+    -------
+    streamlit.testing.v1.element_tree.Selectbox[str]
+        The selectbox, looked up by the key that binds it to the address of the page.
+    """
+
+    return at.selectbox(key=query_param_key(QueryParam.TARIFF_ID))
+
+
+def warning_text(at: AppTest) -> str:
+    r"""Get the text of all warnings that were rendered."""
+
+    return ' '.join(w.value for w in at.warning)
 
 
 # =================================================================================================
@@ -300,15 +334,221 @@ class TestTariffList:
     ) -> None:
         r"""Test that *valid until* is inclusive and empty for an open-ended tariff."""
 
+        # Setup - None
+        # ===========================================================
+
         # Exercise
         # ===========================================================
         at = open_tariff_design_page(app, user=superuser)
 
         # Verify
         # ===========================================================
-        assert not at.exception, f'The page raised an exception! {at.exception}'
-
         valid_until = at.dataframe[0].value[TariffDataFrameModel.c_validity_end]
 
-        assert valid_until.iloc[0] == pd.Timestamp(2026, 12, 31), 'Valid until is not inclusive!'
-        assert pd.isna(valid_until.iloc[1]), 'An open-ended tariff has a valid until date!'
+        assert not at.exception, f'at.exception is not empty: {at.exception}'
+        assert valid_until.iloc[0] == pd.Timestamp(2026, 12, 31), (
+            'valid_until.iloc[0] is not the last valid day'
+        )
+        assert pd.isna(valid_until.iloc[1]), 'valid_until.iloc[1] is not missing'
+
+        # Clean up - None
+        # ===========================================================
+
+
+@pytest.mark.usefixtures('tariffs')
+class TestTariffDesignPageSelection:
+    r"""Tests for the selected tariff and the active tab carried in the address of the page."""
+
+    def test_no_tariff_in_the_address_selects_the_first_tariff(
+        self, app: AppTest, superuser: stp.User
+    ) -> None:
+        r"""Test that a plain visit selects the first tariff without a warning."""
+
+        # Setup - None
+        # ===========================================================
+
+        # Exercise
+        # ===========================================================
+        at = open_tariff_design_page(app, user=superuser)
+
+        # Verify
+        # ===========================================================
+        selected_tariff = tariff_selector(at).value
+        tariff_id_in_address = address_value(at, QueryParam.TARIFF_ID)
+        warnings = warning_text(at)
+
+        assert not at.exception, f'at.exception is not empty: {at.exception}'
+        assert selected_tariff == 'Tariff A', 'selected_tariff is not the first tariff'
+        assert tariff_id_in_address == '1', 'tariff_id_in_address is not the first tariff'
+        assert TARIFF_NOT_FOUND.strip() not in warnings, 'warnings has the not found warning'
+
+        # Clean up - None
+        # ===========================================================
+
+    def test_an_unknown_tariff_is_warned_about(self, app: AppTest, superuser: stp.User) -> None:
+        r"""Test that an address that names no tariff warns and selects the first tariff."""
+
+        # Setup - None
+        # ===========================================================
+
+        # Exercise
+        # ===========================================================
+        at = open_tariff_design_page(app, user=superuser, tariff_id='999')
+
+        # Verify
+        # ===========================================================
+        warnings = warning_text(at)
+        selected_tariff = tariff_selector(at).value
+        tariff_id_in_address = address_value(at, QueryParam.TARIFF_ID)
+
+        assert not at.exception, f'at.exception is not empty: {at.exception}'
+        assert TARIFF_NOT_FOUND.strip() in warnings, 'warnings does not have the not found warning'
+        assert selected_tariff == 'Tariff A', 'selected_tariff is not the first tariff'
+        assert tariff_id_in_address == '1', 'tariff_id_in_address is not the first tariff'
+
+        # Clean up - None
+        # ===========================================================
+
+    def test_the_tariff_and_tab_of_the_address_are_selected(
+        self, app: AppTest, superuser: stp.User
+    ) -> None:
+        r"""Test that a bookmarked address opens with its tariff and tab selected."""
+
+        # Setup - None
+        # ===========================================================
+
+        # Exercise
+        # ===========================================================
+        at = open_tariff_design_page(app, user=superuser, tariff_id='2', tab='price-matrix')
+
+        # Verify
+        # ===========================================================
+        selected_tariff = tariff_selector(at).value
+        tariff_id_in_address = address_value(at, QueryParam.TARIFF_ID)
+        tab_in_address = address_value(at, QueryParam.TAB)
+        warnings = warning_text(at)
+
+        assert not at.exception, f'at.exception is not empty: {at.exception}'
+        assert selected_tariff == 'Tariff B', 'selected_tariff is not the tariff of the address'
+        assert tariff_id_in_address == '2', 'tariff_id_in_address is not the bookmarked tariff'
+        assert tab_in_address == 'price-matrix', 'tab_in_address is not the bookmarked tab'
+        assert not warnings, f'warnings is not empty: {warnings}'
+
+        # Clean up - None
+        # ===========================================================
+
+    def test_changing_the_tariff_updates_the_address(
+        self, app: AppTest, superuser: stp.User
+    ) -> None:
+        r"""Test that selecting another tariff carries it in the address of the page."""
+
+        # Setup
+        # ===========================================================
+        at = open_tariff_design_page(app, user=superuser)
+
+        # Exercise
+        # ===========================================================
+        tariff_selector(at).select('Tariff B').run()
+
+        # Verify
+        # ===========================================================
+        selected_tariff = tariff_selector(at).value
+        tariff_id_in_address = address_value(at, QueryParam.TARIFF_ID)
+
+        assert not at.exception, f'at.exception is not empty: {at.exception}'
+        assert selected_tariff == 'Tariff B', 'selected_tariff is not the chosen tariff'
+        assert tariff_id_in_address == '2', 'tariff_id_in_address is not the chosen tariff'
+
+        # Clean up - None
+        # ===========================================================
+
+    def test_switching_to_another_tab_updates_the_address(
+        self, app: AppTest, superuser: stp.User
+    ) -> None:
+        r"""Test that switching to another tab opens it and carries it in the address."""
+
+        # Setup
+        # ===========================================================
+        at = open_tariff_design_page(app, user=superuser)
+
+        # Exercise
+        # ===========================================================
+        switch_tab(at, key=query_param_key(QueryParam.TAB), label=TariffDesignTab.PALETTE.label)
+
+        # Verify
+        # ===========================================================
+        tab_in_address = address_value(at, QueryParam.TAB)
+        messages = info_text(at)
+
+        assert not at.exception, f'at.exception is not empty: {at.exception}'
+        assert tab_in_address == 'palette', 'tab_in_address is not the new tab'
+        assert TariffDesignTab.PALETTE.description in messages, (
+            'messages does not have the content of the new tab'
+        )
+
+        # Clean up - None
+        # ===========================================================
+
+    def test_switching_back_to_the_first_tab_updates_the_address(
+        self, app: AppTest, superuser: stp.User
+    ) -> None:
+        r"""Test that switching back to the first tab carries it in the address."""
+
+        # Setup
+        # ===========================================================
+        at = open_tariff_design_page(app, user=superuser)
+        switch_tab(at, key=query_param_key(QueryParam.TAB), label=TariffDesignTab.PALETTE.label)
+
+        # Exercise
+        # ===========================================================
+        switch_tab(at, key=query_param_key(QueryParam.TAB), label=TariffDesignTab.DETAILS.label)
+
+        # Verify
+        # ===========================================================
+        tab_in_address = address_value(at, QueryParam.TAB)
+
+        assert not at.exception, f'at.exception is not empty: {at.exception}'
+        assert tab_in_address == 'details', 'tab_in_address is not the first tab'
+
+        # Clean up - None
+        # ===========================================================
+
+    @pytest.mark.parametrize(
+        ('query_params', 'open_tab', 'closed_tab'),
+        [
+            ({}, TariffDesignTab.DETAILS, TariffDesignTab.PRICE_MATRIX),
+            ({'tab': 'price-matrix'}, TariffDesignTab.PRICE_MATRIX, TariffDesignTab.DETAILS),
+        ],
+        ids=['default-tab', 'tab-of-the-address'],
+    )
+    def test_only_the_open_tab_is_rendered(
+        self,
+        app: AppTest,
+        superuser: stp.User,
+        query_params: dict[str, str],
+        open_tab: TariffDesignTab,
+        closed_tab: TariffDesignTab,
+    ) -> None:
+        r"""Test that the content of a tab is only rendered while the tab is open.
+
+        ``st.tabs`` runs the body of every tab on each rerun. The tabs that
+        are closed should not have any content written into them.
+        """
+
+        # Setup - None
+        # ===========================================================
+
+        # Exercise
+        # ===========================================================
+        at = open_tariff_design_page(app, user=superuser, **query_params)
+
+        # Verify
+        # ===========================================================
+        messages = info_text(at)
+
+        assert not at.exception, f'at.exception is not empty: {at.exception}'
+        assert open_tab.description in messages, 'messages does not have the open tab'
+        assert closed_tab.description not in messages, 'messages has a closed tab'
+
+        # Clean up - None
+        # ===========================================================

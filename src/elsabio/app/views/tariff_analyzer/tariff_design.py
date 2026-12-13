@@ -6,6 +6,9 @@
 r"""The views of the Tariff Design page."""
 
 # Standard library
+from collections.abc import Callable
+from enum import StrEnum
+from typing import Self, cast
 from zoneinfo import ZoneInfo
 
 # Third party
@@ -13,7 +16,8 @@ import pandas as pd
 import streamlit as st
 
 # Local
-from elsabio.app.components import ICON_INFO
+from elsabio.app.components import ICON_INFO, bind_query_param, select_by_name
+from elsabio.app.state import QueryParam
 from elsabio.models.tariff_analyzer import TariffDataFrameModel
 
 EXPLAINER = """\
@@ -40,6 +44,97 @@ A **Tariff Component** is the price of one component type within one cost group.
 NO_TARIFFS_DEFINED = """\
 No tariffs are defined yet. Create one to start designing its content.
 """
+
+TARIFF_NOT_FOUND = """\
+The linked tariff could not be found. It may have been deleted, or the address of the page may
+have been edited. The first tariff is selected as a fallback. Check that it is the one you want
+to work with.
+"""
+
+
+class TariffDesignTab(StrEnum):
+    r"""The tabs of the Tariff Design page, which are all scoped to one selected tariff.
+
+    The value of a member is how the tab is carried in the address of the page.
+
+    Members
+    -------
+    DETAILS
+        The details of the tariff.
+
+    COST_GROUPS
+        The cost groups of the tariff.
+
+    CUSTOMER_GROUP_ASSIGNMENT
+        The assignment of customer groups to the cost groups of the tariff.
+
+    PALETTE
+        The component types the tariff may use.
+
+    PRICE_MATRIX
+        The prices of one component type across the cost groups of the tariff.
+
+    PRICE_OVERVIEW
+        Every price of the tariff in one read-only table.
+
+    CALCULATE
+        The calculation of the tariff and the runs it has made.
+    """
+
+    label: str
+    description: str
+
+    def __new__(cls, value: str, label: str, description: str) -> Self:
+        r"""Create a tab from its address value, its label and its description."""
+
+        member = str.__new__(cls, value)
+        member._value_ = value
+        member.label = label
+        member.description = description
+
+        return member
+
+    DETAILS = (
+        'details',
+        'Details',
+        'The currency, validity period, high load period and description of the tariff.',
+    )
+    COST_GROUPS = (
+        'cost-groups',
+        'Cost groups',
+        'The parts of the customer base that the tariff prices differently.',
+    )
+    CUSTOMER_GROUP_ASSIGNMENT = (
+        'customer-group-assignment',
+        'Customer group assignment',
+        'Which customer groups belong to which cost group of the tariff.',
+    )
+    PALETTE = (
+        'palette',
+        'Palette',
+        'The component types that the tariff may use when pricing.',
+    )
+    PRICE_MATRIX = (
+        'price-matrix',
+        'Price matrix',
+        'The prices of one component type across every cost group of the tariff.',
+    )
+    PRICE_OVERVIEW = (
+        'price-overview',
+        'Price overview',
+        'Every price of the tariff in one read-only table.',
+    )
+    CALCULATE = (
+        'calculate',
+        'Calculate',
+        'Calculate the tariff over a period and follow the runs it has made.',
+    )
+
+    @classmethod
+    def by_label(cls) -> dict[str, Self]:
+        r"""Get the mapping of label to tab, in the order in which the tabs are presented."""
+
+        return {tab.label: tab for tab in cls}
 
 
 def title() -> None:
@@ -130,3 +225,65 @@ def _tariff_list_for_display(model: TariffDataFrameModel) -> pd.DataFrame:
             ),
         }
     )
+
+
+def select_tariff(model: TariffDataFrameModel) -> int | None:
+    r"""Render the view that selects the tariff to work with.
+
+    The selected tariff is carried in the address of the page. An address that names
+    a tariff that does not exist defaults to the first tariff and a warning is issued.
+
+    Parameters
+    ----------
+    model : elsabio.models.tariff_analyzer.TariffDataFrameModel
+        The dataset of the tariffs to select among.
+
+    Returns
+    -------
+    int or None
+        The tariff_id of the selected tariff and None if there are no tariffs to select among.
+    """
+
+    selection = select_by_name(
+        label='Tariff',
+        options=model.id_by_name(),
+        query_param=QueryParam.TARIFF_ID,
+        help='The tariff to work with. The selected tariff is part of the address of the page.',
+        not_found_msg=TARIFF_NOT_FOUND,
+    )
+
+    return None if selection is None else selection.value
+
+
+def tariff_tabs() -> TariffDesignTab:
+    r"""Render the tabs of the Tariff Design page, which are scoped to the selected tariff.
+
+    The active tab is carried in the address of the page, which is the source of truth in
+    the same way as for the selected tariff. An address that names an unknown tab silently
+    opens the first tab, since a wrong tab carries no risk of editing the wrong tariff.
+    See :func:`elsabio.app.components.bind_query_param`.
+
+    Switching tabs reruns the page to carry the active tab in the address and only the
+    content of the open tab needs to be rendered.
+
+    Returns
+    -------
+    elsabio.app.views.tariff_analyzer.tariff_design.TariffDesignTab
+        The tab that is active after the view has been rendered.
+    """
+
+    binding = bind_query_param(
+        options=TariffDesignTab.by_label(),
+        query_param=QueryParam.TAB,
+        # Calling the enum with an address value resolves the tab, but mypy reads the
+        # signature of the call from the custom __new__ of the members.
+        parse=cast(Callable[[str], TariffDesignTab], TariffDesignTab),
+    )
+    containers = st.tabs(binding.labels, key=binding.key, on_change=binding.on_change)
+
+    for container, tab in zip(containers, TariffDesignTab, strict=True):
+        if container.open:
+            with container:
+                st.info(f'{tab.description} Not built yet.', icon=ICON_INFO)
+
+    return binding.selection.value

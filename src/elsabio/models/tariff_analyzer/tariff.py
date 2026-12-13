@@ -136,6 +136,24 @@ class TariffDataFrameModel(BaseDataFrameModel):
 
     parse_dates: ClassVar[list[str]] = [c_validity_start, c_validity_end, c_last_edited_at]
 
+    def id_by_name(self) -> dict[str, int]:
+        r"""Get the mapping of the name of each tariff to its tariff_id.
+
+        The order of the tariffs of the dataset is preserved.
+
+        Returns
+        -------
+        dict[str, int]
+            The mapping of name to tariff_id.
+        """
+
+        df = self.df
+
+        return {
+            str(name): int(id_)
+            for name, id_ in zip(df[self.c_name], df[self.c_tariff_id], strict=True)
+        }
+
 
 class TariffCalculationDataFrameModel(BaseDataFrameModel):
     r"""The model of the input dataset to the tariff calculations.
