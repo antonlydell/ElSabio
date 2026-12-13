@@ -14,7 +14,9 @@ from elsabio.app.data.tariff_analyzer import load_tariffs
 from elsabio.app.views.tariff_analyzer.tariff_design import (
     explainer,
     no_tariffs_defined,
+    select_tariff,
     tariff_list,
+    tariff_tabs,
     title,
 )
 from elsabio.database import Session
@@ -22,6 +24,9 @@ from elsabio.database import Session
 
 def controller(session: Session, timezone: ZoneInfo) -> None:
     r"""Render the Tariff Design page.
+
+    The selected tariff and the active tab are carried in the address of the page.
+    The page is then linkable, and it keeps the selection after a browser refresh.
 
     Parameters
     ----------
@@ -47,3 +52,5 @@ def controller(session: Session, timezone: ZoneInfo) -> None:
 
     explainer()
     tariff_list(model=model, timezone=timezone)
+    select_tariff(model=model)
+    tariff_tabs()
