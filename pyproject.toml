@@ -54,10 +54,10 @@ dynamic = ["version"]
 dependencies = [
     "click >= 8.0",
     "duckdb >= 1.0",
-    "pandas < 3.0",
+    "pandas >= 3.0",
     "pydantic >= 2.0",
     "pydantic-settings >= 2.10",
-    "streamlit >= 1.46",
+    "streamlit >= 1.66",
     "streamlit-passwordless >= 0.18",
     "sqlalchemy >= 2.0",
 ]
@@ -107,6 +107,7 @@ ignore = [
     "RUF022",   # __all__ is not sorted
     "PLC0414",  # Import alias does not rename original package
     "PLR0913",  # Too many arguments in function definition
+    "PLR0917",  # Too many positional arguments
 ]
 
 [tool.ruff.lint.per-file-ignores]
