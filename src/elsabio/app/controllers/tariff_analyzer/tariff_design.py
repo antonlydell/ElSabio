@@ -5,12 +5,45 @@
 
 r"""The controller of the Tariff Design page."""
 
+# Standard library
+from zoneinfo import ZoneInfo
+
 # Local
-from elsabio.app.views.tariff_analyzer.tariff_design import explainer, title
+from elsabio.app.components import operation_error
+from elsabio.app.data.tariff_analyzer import load_tariffs
+from elsabio.app.views.tariff_analyzer.tariff_design import (
+    explainer,
+    no_tariffs_defined,
+    tariff_list,
+    title,
+)
+from elsabio.database import Session
 
 
-def controller() -> None:
-    r"""Render the Tariff Design page."""
+def controller(session: Session, timezone: ZoneInfo) -> None:
+    r"""Render the Tariff Design page.
+
+    Parameters
+    ----------
+    session : elsabio.db.Session
+        An active session to the ElSabio database.
+
+    timezone : zoneinfo.ZoneInfo
+        The configured business timezone of the app.
+    """
 
     title()
+
+    model, result = load_tariffs(session=session)
+
+    if not result.ok:
+        operation_error(result)
+        return
+
+    if model.empty:
+        explainer(expanded=True)
+        no_tariffs_defined()
+        return
+
     explainer()
+    tariff_list(model=model, timezone=timezone)

@@ -14,9 +14,11 @@ does not gate it, to prove the guard of the page itself.
 """
 
 # Standard library
+from datetime import datetime
 from pathlib import Path
 
 # Third party
+import pandas as pd
 import pytest
 import streamlit_passwordless as stp
 from streamlit.testing.v1 import AppTest
@@ -24,7 +26,10 @@ from streamlit.testing.v1 import AppTest
 # Local
 from elsabio.app import APP_PATH
 from elsabio.app.controllers.sign_in import SIGN_IN_KEY
-from tests.config import APP_TEST_TIMEOUT
+from elsabio.app.views.tariff_analyzer.tariff_design import NO_TARIFFS_DEFINED
+from elsabio.models.tariff_analyzer import TariffDataFrameModel
+from tests.config import APP_TEST_TIMEOUT, BUSINESS_TIMEZONE
+from tests.test_app.apptest import column_timezone
 
 PAGE = '_pages/tariff_analyzer/tariff_design.py'
 TITLE = 'Tariff Design'
@@ -91,6 +96,12 @@ def page_rendered(at: AppTest) -> bool:
     r"""Check if the Tariff Design page was rendered."""
 
     return TITLE in {t.value for t in at.title}
+
+
+def info_text(at: AppTest) -> str:
+    r"""Get the text of all info messages that were rendered."""
+
+    return ' '.join(i.value for i in at.info)
 
 
 def landed_on_sign_in(at: AppTest) -> bool:
@@ -209,6 +220,95 @@ class TestTariffDesignPageGuard:
 
         # Verify
         # ===========================================================
+        rendered = page_rendered(at)
+        on_sign_in = landed_on_sign_in(at)
+
+        assert not at.exception, f'at.exception is not empty: {at.exception}'
+        assert rendered, 'rendered is False'
+        assert not on_sign_in, 'on_sign_in is True'
+
+        # Clean up - None
+        # ===========================================================
+
+
+class TestTariffDesignPageWithoutTariffs:
+    r"""Tests of the Tariff Design page when no tariffs are defined."""
+
+    def test_the_missing_tariffs_are_explained(self, app: AppTest, superuser: stp.User) -> None:
+        r"""Test that the page explains that there are no tariffs to work with."""
+
+        # Setup - None
+        # ===========================================================
+
+        # Exercise
+        # ===========================================================
+        at = open_tariff_design_page(app, user=superuser)
+
+        # Verify
+        # ===========================================================
+        messages = info_text(at)
+
+        assert not at.exception, f'at.exception is not empty: {at.exception}'
+        assert NO_TARIFFS_DEFINED.strip() in messages, 'messages does not explain the empty state'
+        assert not at.dataframe, 'at.dataframe is not empty'
+
+        # Clean up - None
+        # ===========================================================
+
+
+@pytest.mark.usefixtures('tariffs')
+class TestTariffList:
+    r"""Tests for the list of the tariffs of the Tariff Design page."""
+
+    def test_last_edited_at_col_is_shown_in_the_business_timezone(
+        self, app: AppTest, superuser: stp.User
+    ) -> None:
+        r"""Test that the last_edited_at column is rendered in the business timezone.
+
+        The column is rendered in the business timezone, but the underlying values
+        are not converted from their original UTC timezone.
+        """
+
+        # Setup
+        # ===========================================================
+        timestamps_in_utc_exp = [
+            pd.Timestamp(datetime(2026, 7, 15, 22, 30, 0), tz='UTC'),
+            pd.Timestamp(datetime(2026, 1, 10, 9, 15, 0), tz='UTC'),
+        ]
+
+        # Exercise
+        # ===========================================================
+        at = open_tariff_design_page(app, user=superuser)
+
+        # Verify
+        # ===========================================================
+        df = at.dataframe[0].value
+        timestamps_in_utc = df[TariffDataFrameModel.c_last_edited_at].tolist()
+        timezone = column_timezone(at.dataframe[0], column=TariffDataFrameModel.c_last_edited_at)
+
+        assert not at.exception, f'at.exception is not empty: {at.exception}'
+        assert timestamps_in_utc == timestamps_in_utc_exp, (
+            'timestamps_in_utc is not the stored UTC timestamps'
+        )
+        assert timezone == BUSINESS_TIMEZONE, f'timezone is not the business timezone: {timezone}'
+
+        # Clean up - None
+        # ===========================================================
+
+    def test_valid_until_is_the_last_day_the_tariff_is_valid(
+        self, app: AppTest, superuser: stp.User
+    ) -> None:
+        r"""Test that *valid until* is inclusive and empty for an open-ended tariff."""
+
+        # Exercise
+        # ===========================================================
+        at = open_tariff_design_page(app, user=superuser)
+
+        # Verify
+        # ===========================================================
         assert not at.exception, f'The page raised an exception! {at.exception}'
-        assert page_rendered(at), 'The Tariff Design page was not rendered!'
-        assert not landed_on_sign_in(at), 'The Superuser was redirected to Sign in!'
+
+        valid_until = at.dataframe[0].value[TariffDataFrameModel.c_validity_end]
+
+        assert valid_until.iloc[0] == pd.Timestamp(2026, 12, 31), 'Valid until is not inclusive!'
+        assert pd.isna(valid_until.iloc[1]), 'An open-ended tariff has a valid until date!'

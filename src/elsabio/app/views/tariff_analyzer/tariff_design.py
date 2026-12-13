@@ -5,11 +5,16 @@
 
 r"""The views of the Tariff Design page."""
 
+# Standard library
+from zoneinfo import ZoneInfo
+
 # Third party
+import pandas as pd
 import streamlit as st
 
 # Local
 from elsabio.app.components import ICON_INFO
+from elsabio.models.tariff_analyzer import TariffDataFrameModel
 
 EXPLAINER = """\
 A **Tariff** describes the prices that grid customers will pay for grid usage during its validity
@@ -32,6 +37,10 @@ Type Palette**.
 A **Tariff Component** is the price of one component type within one cost group.
 """
 
+NO_TARIFFS_DEFINED = """\
+No tariffs are defined yet. Create one to start designing its content.
+"""
+
 
 def title() -> None:
     r"""Render the title view of the Tariff Design page."""
@@ -40,8 +49,84 @@ def title() -> None:
     st.subheader('Create, price and calculate the tariffs of the grid company')
 
 
-def explainer() -> None:
-    r"""Render the view that explains how the objects of a tariff fit together."""
+def explainer(expanded: bool = False) -> None:
+    r"""Render the view that explains how the objects of a tariff fit together.
 
-    with st.expander('How a tariff fits together', icon=ICON_INFO):
+    Parameters
+    ----------
+    expanded : bool, default False
+        True to open the explainer and False to leave it for the reader to open.
+    """
+
+    with st.expander('How a tariff fits together', icon=ICON_INFO, expanded=expanded):
         st.markdown(EXPLAINER)
+
+
+def no_tariffs_defined() -> None:
+    r"""Render the view of the Tariff Design page when no tariffs are defined."""
+
+    st.info(NO_TARIFFS_DEFINED, icon=ICON_INFO)
+
+
+def tariff_list(model: TariffDataFrameModel, timezone: ZoneInfo) -> None:
+    r"""Render the view of the list of the tariffs.
+
+    Parameters
+    ----------
+    model : elsabio.models.tariff_analyzer.TariffDataFrameModel
+        The dataset of the tariffs to list.
+
+    timezone : zoneinfo.ZoneInfo
+        The configured business timezone of the app used for displaying
+        the datetime columns.
+    """
+
+    st.dataframe(
+        _tariff_list_for_display(model=model),
+        hide_index=True,
+        width='stretch',
+        column_order=(
+            TariffDataFrameModel.c_name,
+            TariffDataFrameModel.c_currency_iso_code,
+            TariffDataFrameModel.c_validity_start,
+            TariffDataFrameModel.c_validity_end,
+            TariffDataFrameModel.c_last_edited_at,
+        ),
+        column_config={
+            TariffDataFrameModel.c_name: st.column_config.TextColumn(label='Tariff'),
+            TariffDataFrameModel.c_currency_iso_code: st.column_config.TextColumn(label='Currency'),
+            TariffDataFrameModel.c_validity_start: st.column_config.DateColumn(label='Valid from'),
+            TariffDataFrameModel.c_validity_end: st.column_config.DateColumn(label='Valid until'),
+            TariffDataFrameModel.c_last_edited_at: st.column_config.DatetimeColumn(
+                label='Last edited', timezone=str(timezone)
+            ),
+        },
+    )
+
+
+def _tariff_list_for_display(model: TariffDataFrameModel) -> pd.DataFrame:
+    r"""Prepare the dataset of the tariffs for display in the list of the tariffs.
+
+    The date of the validity_end column of `model` is converted from exclusive to
+    inclusive to make it display the last day on which the tariff is valid.
+
+    Parameters
+    ----------
+    model : elsabio.models.tariff_analyzer.TariffDataFrameModel
+        The dataset of the tariffs.
+
+    Returns
+    -------
+    pandas.DataFrame
+        The tariffs ready for display.
+    """
+
+    df = model.df
+
+    return df.assign(
+        **{
+            TariffDataFrameModel.c_validity_end: (
+                df[TariffDataFrameModel.c_validity_end] - pd.Timedelta(1, unit='D')
+            ),
+        }
+    )
