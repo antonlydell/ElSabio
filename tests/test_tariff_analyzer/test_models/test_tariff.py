@@ -7,12 +7,13 @@ r"""Unit tests for the module `models.tariff_analyzer.tariff`"""
 
 # Third party
 import pandas as pd
+from pandas.api.typing import NaTType
 
 # Local
 from elsabio.models.tariff_analyzer import TariffDataFrameModel
 
 
-def tariff_model(validity_end: pd.Timestamp) -> TariffDataFrameModel:
+def tariff_model(validity_end: pd.Timestamp | NaTType) -> TariffDataFrameModel:
     r"""Create a model of one tariff with `validity_end`."""
 
     df = pd.DataFrame({TariffDataFrameModel.c_validity_end: pd.Series([validity_end])})
