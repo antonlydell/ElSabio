@@ -5,8 +5,7 @@
 
 r"""The binding of a single choice component to a query parameter of the address of the page.
 
-The address of the page is the source of truth of the choice. A page is then linkable,
-and it keeps the choice after a browser refresh.
+The address of the page is the source of truth of the choice.
 
 A component is bound before it is rendered and rendered with the key and the change callback
 of the binding::
@@ -56,9 +55,9 @@ class Selection[T](NamedTuple):
 class QueryParamBinding[T]:
     r"""A single choice component bound to a query parameter of the address of the page.
 
-    Created by :func:`bind_query_param`, which has resolved the choice from the address,
-    seeded the session state of the component and written the choice back to the address.
-    See the module documentation for how to use it.
+    The binding holds the choice that is resolved from the address. It also holds the key
+    and the change callback to render the component with. See the module documentation
+    for how to use it.
 
     Attributes
     ----------
@@ -91,8 +90,8 @@ class QueryParamBinding[T]:
     def on_change(self) -> None:
         r"""Write a changed choice to the address before the page is rendered again.
 
-        The change callback to render the component with, so that the address is up to date
-        by the time :func:`bind_query_param` reads it on the next run of the page.
+        Render the component with this method as its change callback. The address then holds
+        the choice of the user when the page runs again.
         """
 
         _write_to_address(
@@ -222,8 +221,8 @@ def resolve_query_param[T](
 def _write_to_address(query_param: QueryParam, value: object) -> None:
     r"""Write `value` to `query_param` of the address unless the address already holds it.
 
-    Every write sends a message to the browser, even if the value is unchanged,
-    so skipping a redundant write saves a message on every run of the page.
+    Every write sends a message to the browser, also when the value is unchanged.
+    To skip a redundant write thus saves a message on every run of the page.
 
     Parameters
     ----------

@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # See the LICENSE file in the project root for details.
 
-r"""Wiring tests for the page `app._pages.tariff_analyzer.tariff_design`
+r"""Wiring tests for the page `app._pages.tariff_analyzer.tariff_design`.
 
 The page is reached the way a user reaches it: the app is started from its router and the page
 is selected in the navigation. A page that is not part of the navigation of the signed in user

@@ -8,7 +8,6 @@ r"""Selector components.
 A domain expert recognizes the objects they work with by name and never by the primary key
 of a database table. The selectors of this module therefore present names and return ID:s.
 The selection is carried in the address of the page rather than in the session state.
-A page is then linkable, and it keeps the selection after a browser refresh.
 """
 
 # Standard library
@@ -32,13 +31,10 @@ def select_by_name(
 ) -> Selection[int] | None:
     r"""Render a selectbox that presents names and returns the ID of the selected name.
 
-    The selector is generic and can be used to select among any objects that have a name
-    and an ID.
-
     The selection is carried by `query_param` in the address of the page, which is the
-    source of truth. An address without `query_param` selects the first option, and so
-    does an address that names an object that does not exist, which is reported through
-    :attr:`Selection.unknown <elsabio.app.components.Selection.unknown>`.
+    source of truth. An address without `query_param` selects the first option.
+    An address that names an object that does not exist also selects the first option.
+    :attr:`Selection.unknown <elsabio.app.components.Selection.unknown>` is then True.
     See :func:`elsabio.app.components.bind_query_param`.
 
     Parameters

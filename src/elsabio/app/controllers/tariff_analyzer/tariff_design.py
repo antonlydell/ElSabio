@@ -26,7 +26,6 @@ def controller(session: Session, timezone: ZoneInfo) -> None:
     r"""Render the Tariff Design page.
 
     The selected tariff and the active tab are carried in the address of the page.
-    The page is then linkable, and it keeps the selection after a browser refresh.
 
     Parameters
     ----------

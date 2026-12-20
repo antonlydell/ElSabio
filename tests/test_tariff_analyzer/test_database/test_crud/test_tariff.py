@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # See the LICENSE file in the project root for details.
 
-r"""Unit tests for the module `database.tariff_analyzer.crud.tariff`"""
+r"""Unit tests for the module `database.tariff_analyzer.crud.tariff`."""
 
 # Standard library
 from datetime import date
