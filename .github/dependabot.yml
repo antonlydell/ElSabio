@@ -1,0 +1,17 @@
+# Dependabot opens a pull request when an action in the workflows gets a new version.
+# It cannot update the conda lock file.
+version: 2
+
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    # Wait 7 days after a release before Dependabot opens a pull request. The community
+    # often finds and removes a compromised release in this time.
+    cooldown:
+      default-days: 7
+    groups:
+      github-actions:
+        patterns:
+          - '*'

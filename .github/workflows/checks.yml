@@ -1,0 +1,122 @@
+# Checks ElSabio in the development environment of the conda lock file. The lock file
+# pins all versions, so each run uses the same packages.
+name: Checks
+
+on:
+  # Run on each pull request to main, and again on each new push to it.
+  pull_request:
+    branches:
+      - main
+  # Run on each push to main, for example when a pull request is merged. These runs
+  # save the conda cache on main, where all branches can read it.
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+# The checks only read the repository.
+permissions:
+  contents: read
+
+# A new run of a pull request cancels the older runs of that pull request.
+# Each run on main has its own group, so it is never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    # The ruleset of main requires a check with this name. Update the ruleset if you
+    # change the name.
+    name: Lint, type check, test and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    env:
+      # CI cannot accept the Anaconda Terms of Service interactively.
+      CONDA_PLUGINS_AUTO_ACCEPT_TOS: 'true'
+
+    defaults:
+      run:
+        # `conda activate` needs a login shell (-l). Keep -e and -o pipefail from the
+        # default shell of GitHub Actions.
+        shell: bash -el -o pipefail {0}
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the SPDX license headers
+        run: |
+          missing=$(git grep -L 'SPDX-License-Identifier: GPL-3.0-or-later' -- 'src/*.py' 'tests/*.py' || true)
+          for file in $missing; do
+            echo "::error file=$file,line=1::The SPDX license header is missing."
+          done
+          test -z "$missing"
+
+      - name: Set up conda with an empty development environment
+        if: ${{ !cancelled() }}
+        uses: conda-incubator/setup-miniconda@be893c923ea9cf1cf7cd510fbdde27c7e18cbdcb # v4.1.0
+        with:
+          activate-environment: elsabio_dev
+          auto-activate: false
+
+      - name: Restore the cached development environment
+        id: cache
+        if: ${{ !cancelled() }}
+        # A new lock file gives a new key. To discard the cache, increase the last number.
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.CONDA }}/envs
+          key: conda-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('conda/elsabio_dev_linux-64_lock.txt') }}-1
+
+      - name: Install the development environment from the lock file
+        id: install-env
+        if: ${{ !cancelled() && steps.cache.outputs.cache-hit != 'true' }}
+        run: conda install --name elsabio_dev --file conda/elsabio_dev_linux-64_lock.txt --yes
+
+      # Save the cache now and not at the end of the job, so a failed check does not
+      # prevent the save.
+      - name: Save the development environment in the cache
+        if: ${{ !cancelled() && steps.install-env.outcome == 'success' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.CONDA }}/envs
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+
+      - name: Install ElSabio
+        id: install
+        if: ${{ !cancelled() && (steps.cache.outputs.cache-hit == 'true' || steps.install-env.outcome == 'success') }}
+        # The environment has all dependencies, so install ElSabio only. This step
+        # runs each time, so the cache cannot give an old version of ElSabio.
+        run: pip install -e . --no-deps --no-index --no-build-isolation
+
+      # Each check runs also when an earlier check failed, so one run shows all
+      # problems. If the install failed, the checks do not run.
+      - name: Lint with ruff
+        if: &if-installed ${{ !cancelled() && steps.install.outcome == 'success' }}
+        # --output-format=github shows each error on its line in the pull request.
+        run: ruff check --output-format=github src tests
+
+      - name: Check formatting with ruff
+        if: *if-installed
+        run: ruff format --check src tests
+
+      - name: Type check with mypy
+        if: *if-installed
+        run: mypy src tests
+
+      - name: Run the test suite and the doctests with pytest
+        if: *if-installed
+        run: pytest --doctest-modules src tests
+
+      - name: Build the package and check it with twine
+        if: *if-installed
+        # --no-isolation uses the setuptools of the environment, so the build
+        # downloads nothing. --strict also fails on warnings, for example on a
+        # README that PyPI cannot show.
+        run: |
+          python -m build --no-isolation
+          twine check --strict dist/*
