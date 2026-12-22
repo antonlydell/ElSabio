@@ -136,7 +136,13 @@ quote-style = "single"
 
 [tool.pytest.ini_options]
 minversion = "8.0"
-addopts = "-rsxX --tb=short --strict-markers"
+# The ignored modules load the config and connect to the database on import. The option
+# --doctest-modules imports each module that it collects, so it must not collect them.
+addopts = """
+    -rsxX --tb=short --strict-markers
+    --ignore=src/elsabio/app/resources.py
+    --ignore=src/elsabio/app/_pages
+"""
 xfail_strict = true
 testpaths = "tests"
 markers = [
