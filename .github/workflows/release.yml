@@ -1,0 +1,235 @@
+# Builds ElSabio and publishes it to TestPyPI and PyPI with Trusted Publishing.
+# PyPI gives the job a short-lived token, so the repository stores no PyPI secret.
+# PyPI and TestPyPI must trust this workflow for the environments "pypi" and "testpypi".
+#
+# A push of a tag v* publishes to TestPyPI and then to PyPI. The upload to PyPI
+# waits for the approval of a reviewer of the environment "pypi". After PyPI, the
+# workflow creates a GitHub release with the entry of the version in CHANGELOG.md.
+# A manual run only builds and checks the packages. It publishes nothing.
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+# Each job gets only the permissions that it needs.
+permissions: {}
+
+# Never cancel a release that has started.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build the distribution packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # Get the history of main for the check below.
+          fetch-depth: 0
+
+      - name: Check that the tagged commit is on main
+        # Follow only the first parent of each merge commit. The other parent leads to
+        # the commits of a pull request, and the checks do not run on each of them.
+        if: github.event_name == 'push'
+        run: |
+          commit=$(git rev-parse HEAD)
+          if ! git rev-list --first-parent origin/main | grep -x "$commit" > /dev/null; then
+            echo "::error::The tag $GITHUB_REF_NAME does not point to a first-parent commit of main."
+            exit 1
+          fi
+
+      - name: Check that the tag agrees with the version of ElSabio
+        if: github.event_name == 'push'
+        run: |
+          version=$(sed -n "s/^__version__ = '\(.*\)'$/\1/p" src/elsabio/metadata.py)
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::The tag $GITHUB_REF_NAME does not agree with the version $version in src/elsabio/metadata.py."
+            exit 1
+          fi
+
+      - name: Get the title and the notes of the release from CHANGELOG.md
+        if: github.event_name == 'push'
+        # The entry of the version starts at the header "## [<version>]" and stops at
+        # the next header or at the link references. The first line of text is the
+        # title. The lines after the title are the notes.
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          mkdir release
+          awk -v header="## [$version]" '
+            index($0, header) == 1 { found = 1; next }
+            found && (/^## \[/ || /^\[[^]]+\]: /) { exit }
+            found { print }
+          ' CHANGELOG.md |
+          awk 'NF && !title { title = 1; print > "release/title.txt"; next } title' > release/notes.md
+          if [ ! -s release/title.txt ]; then
+            echo "::error file=CHANGELOG.md::CHANGELOG.md has no entry for the version $version."
+            exit 1
+          fi
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          # Pin the version of uv. Dependabot does not update it, so update it by hand
+          # when you update the action.
+          version: 0.13.14
+          python-version: '3.15'
+          # Build from a clean state, without a cache that an earlier run can change.
+          enable-cache: false
+
+      - name: Build the source distribution and the wheel
+        run: uv build
+
+      - name: Store the packages for the publish jobs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+      - name: Store the title and the notes for the GitHub release job
+        if: github.event_name == 'push'
+        # Keep them out of dist/, because the publish jobs upload each file in it.
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-notes
+          path: release/
+          if-no-files-found: error
+
+  test-wheel:
+    name: Check the packages and test the wheel
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+
+    steps:
+      - name: Check out the repository
+        # The tests and the dependency group test come from the repository.
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Get the packages from the build job
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist/
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: 0.13.14
+          python-version: '3.15'
+          activate-environment: true
+          enable-cache: false
+
+      - name: Check the packages with twine
+        # uvx runs the newest twine. This job does not upload the packages, so a
+        # compromised twine cannot change what the publish jobs upload.
+        # --strict also fails on warnings, for example on a README that PyPI cannot show.
+        run: uvx twine check --strict dist/*
+
+      - name: Install the wheel and pytest
+        run: uv pip install dist/*.whl --group test
+
+      - name: Run the command line interface
+        run: elsabio --help
+
+      - name: Run the test suite with pytest
+        # The src layout keeps src/ out of the import path, so the tests import
+        # ElSabio from the wheel. The doctests do not run, because pytest would
+        # import them from src/.
+        run: pytest tests
+
+  publish-testpypi:
+    name: Publish to TestPyPI
+    needs: test-wheel
+    # Only a tag push publishes. A manual run stops after the job test-wheel.
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: testpypi
+      url: https://test.pypi.org/p/ElSabio
+    permissions:
+      # Trusted Publishing needs an OIDC token.
+      id-token: write
+
+    steps:
+      - name: Get the packages from the build job
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist/
+
+      - name: Publish to TestPyPI
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          repository-url: https://test.pypi.org/legacy/
+
+  publish-pypi:
+    name: Publish to PyPI
+    needs: publish-testpypi
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: pypi
+      url: https://pypi.org/p/ElSabio
+    permissions:
+      # Trusted Publishing needs an OIDC token.
+      id-token: write
+
+    steps:
+      - name: Get the packages from the build job
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist/
+
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+
+  github-release:
+    name: Create the GitHub release
+    needs: publish-pypi
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      # Create the release and attach the packages to it.
+      contents: write
+
+    steps:
+      - name: Get the packages from the build job
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist/
+
+      - name: Get the title and the notes from the build job
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-notes
+          path: release/
+
+      - name: Create the release with the packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        # --verify-tag fails if the tag is not on GitHub, so gh does not make a new tag.
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --verify-tag \
+            --title "$(cat release/title.txt)" \
+            --notes-file release/notes.md
