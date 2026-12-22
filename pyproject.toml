@@ -22,6 +22,8 @@ classifiers = [
     "Programming Language :: Python :: 3 :: Only",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
     "Topic :: Office/Business",
     "Topic :: Scientific/Engineering",
 ]
@@ -120,7 +122,7 @@ ignore = [
 quote-style = "single"
 
 [tool.pytest.ini_options]
-minversion = "7.0"
+minversion = "8.0"
 addopts = "-rsxX --tb=short --strict-markers"
 xfail_strict = true
 testpaths = "tests"

@@ -15,7 +15,7 @@ dependencies:
   - sqlalchemy >=2.0
 
   # Test
-  - pytest >=7.0
+  - pytest >=8.0
 
   # Build
   - python-build >=1.0
@@ -27,4 +27,4 @@ dependencies:
   - mypy >=1.0
 
   # Types
-  - pandas-stubs >=2.0
+  - pandas-stubs >=3.0
