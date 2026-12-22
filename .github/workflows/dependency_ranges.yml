@@ -1,0 +1,126 @@
+# Checks that ElSabio works across the version ranges of its dependencies in
+# pyproject.toml. The job "newest" tests the newest versions that the ranges allow.
+# The job "windows" tests them on Windows. The job "lowest" tests the lowest
+# versions.
+name: Dependency ranges
+
+on:
+  # Run each Monday at 04:17 UTC. GitHub often delays the scheduled jobs that start
+  # on the hour, so start at a different minute.
+  schedule:
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
+
+# The checks only read the repository.
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  newest:
+    name: Newest versions on Python ${{ matrix.python-version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    strategy:
+      # Run all Python versions to the end, so one failure does not hide the others.
+      fail-fast: false
+      matrix:
+        python-version:
+          - '3.12'
+          - '3.13'
+          - '3.14'
+          - '3.15'
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up uv and Python ${{ matrix.python-version }}
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: ${{ matrix.python-version }}
+          # Create a virtual environment and activate it for the steps below.
+          activate-environment: true
+          # The job runs once a week, so a cache gives almost no speed. Without a
+          # cache, each run installs from PyPI as a new user does.
+          enable-cache: false
+
+      - name: Install ElSabio and the development tools from PyPI
+        id: install
+        # uv takes the newest versions that pyproject.toml allows. One install
+        # resolves all packages together, so a second install cannot change the
+        # versions of the first.
+        run: uv pip install -e . --group dev
+
+      # pytest runs also when mypy failed, so a type error cannot hide a test failure.
+      # If the install failed, the checks do not run. Ruff does not run here,
+      # because it is not a dependency of ElSabio at run time.
+      - name: Type check with mypy
+        if: &if-installed ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: mypy src tests
+
+      - name: Run the test suite and the doctests with pytest
+        if: *if-installed
+        run: pytest --doctest-modules src tests
+
+  windows:
+    name: Newest versions on Windows and Python 3.15
+    runs-on: windows-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up uv and Python 3.15
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: '3.15'
+          activate-environment: true
+          enable-cache: false
+
+      - name: Install ElSabio and pytest from PyPI
+        run: uv pip install -e . --group test
+
+      # mypy gives the same result on each operating system, so this job runs
+      # only the tests.
+      - name: Run the test suite and the doctests with pytest
+        run: pytest --doctest-modules src tests
+
+  lowest:
+    name: Lowest versions on Python 3.12
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up uv and Python 3.12
+        # Python 3.12 is the lowest version that requires-python in pyproject.toml allows.
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: '3.12'
+          activate-environment: true
+          enable-cache: false
+
+      - name: Install ElSabio and pytest with the lowest allowed versions
+        # lowest-direct takes the lowest version that each range in pyproject.toml
+        # allows, also in the group test. The dependencies of these packages get
+        # their newest versions.
+        run: uv pip install --resolution lowest-direct -e . --group test
+
+      # The lower bounds are about the behaviour at run time, so this job runs only
+      # the tests.
+      - name: Run the test suite and the doctests with pytest
+        run: pytest --doctest-modules src tests

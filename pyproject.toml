@@ -64,6 +64,19 @@ dependencies = [
     "sqlalchemy >= 2.0",
 ]
 
+[dependency-groups]
+test = [
+    "pytest >= 8.0",
+]
+dev = [
+    {include-group = "test"},
+    "build >= 1.0",
+    "mypy >= 1.0",
+    "pandas-stubs >= 3.0",
+    "ruff >= 0.12",
+    "twine >= 6.0",
+]
+
 [project.scripts]
 elsabio-web = "elsabio.app.cli:main"
 elsabio = "elsabio.cli.main:main"
