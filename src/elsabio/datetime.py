@@ -168,13 +168,17 @@ def parse_relative_datetime_expression(
 def parse_datetime_expression(expr: str, now: datetime) -> datetime:
     r"""Parse a datetime expression.
 
+    An iso-formatted timestamp without a timezone is read in the timezone of `now`.
+    A timestamp with an explicit offset keeps its offset.
+
     Parameters
     ----------
     expr : str
         The datetime expression to parse.
 
     now : datetime.datetime
-        The current timestamp.
+        The current timestamp. It is the starting point of a relative expression.
+        For example, `now-1h` is one hour before `now`.
 
     Returns
     -------
@@ -200,7 +204,7 @@ def parse_datetime_expression(expr: str, now: datetime) -> datetime:
     except ValueError:
         raise ElSabioError(f'"{expr}" is not a valid relative or iso-formatted datetime!') from None
 
-    return value.astimezone(tz=now.tzinfo) if value.tzinfo is None else value
+    return value.replace(tzinfo=now.tzinfo) if value.tzinfo is None else value
 
 
 def parse_date_range_expression(expr: str) -> DateRange:
