@@ -153,11 +153,13 @@ https://repo.anaconda.com/pkgs/main/linux-64/rpds-py-2026.9.1-py315h553a12c_0.co
 https://repo.anaconda.com/pkgs/main/linux-64/ruff-0.16.8-py315h553a12c_0.conda#7593361143f69727225adfc0b3e0e71a42b7743e60fb9315ef9245cd7c21a1e7
 https://repo.anaconda.com/pkgs/main/linux-64/setuptools-84.2.1-py315h06a4308_0.conda#3b7e8c34573434ab2eba9038954bfdc354408d777ed23d8e8a94ea1edebb1821
 https://repo.anaconda.com/pkgs/main/linux-64/six-1.17.0-py315h06a4308_0.conda#0ef7a5480c829889a5580cbb13a8e9dbb693087d58dbe6eb30b030819b76089e
+https://repo.anaconda.com/pkgs/main/linux-64/truststore-0.10.5-py315h06a4308_0.conda#e125d54a4fbd19bb1242b9975e99255c8f0ba1199f405620e29cf847cbb4995b
 https://repo.anaconda.com/pkgs/main/linux-64/typing_extensions-4.16.0-py315h06a4308_0.conda#2350e2b56549c5dedec93af269964fb8454c82d293df7dbf5e605f5fadf632bd
 https://repo.anaconda.com/pkgs/main/linux-64/websockets-17.3-py315h47b2149_0.conda#9a92f52709a164587493e1d98cc81454b3e9bbbd283dfbdafa655f673e4e6fd0
 https://repo.anaconda.com/pkgs/main/linux-64/anyio-4.15.1-py315h06a4308_1.conda#97ce9d83a2d057e47dd671da0c803a0e8c271557d272ce6509bad7ed0a852eec
 https://repo.anaconda.com/pkgs/main/linux-64/aws-sdk-cpp-1.11.895-h96efcea_1.conda#cb9dfb13c7d00af2738b711ce1f74e562ca240f3d1351e2de190005e758129f5
 https://repo.anaconda.com/pkgs/main/linux-64/cffi-2.1.1-py315h3b52fac_0.conda#e26740b8ba9f2c978ff97c2a9d98550bfb802491e3370d0ff7ea4fb430c9b4a9
+https://repo.anaconda.com/pkgs/main/linux-64/httpcore2-2.16.0-py315h06a4308_0.conda#983601bb799f36b1f2403d545f5e31d6041faa70113db82563734c1a98041b9b
 https://repo.anaconda.com/pkgs/main/linux-64/jaraco.classes-3.4.0-py315h06a4308_0.conda#1164057bb2a2308808b7212ead6245df21744771bef5e9c188e2789ca9bd5d26
 https://repo.anaconda.com/pkgs/main/linux-64/jaraco.functools-4.6.0-py315h06a4308_0.conda#e432912d44d69c96903f7915c9789628882f3a66e46268eb04d16a11c4d4d65c
 https://repo.anaconda.com/pkgs/main/linux-64/jinja2-3.1.6-py315h06a4308_1.conda#e0b979bf6ab868df6d21c8024e2995cb005fa4016f8613ca6319f3a5a026c9f7
@@ -174,12 +176,14 @@ https://repo.anaconda.com/pkgs/main/linux-64/watchdog-6.0.0-py315h06a4308_0.cond
 https://repo.anaconda.com/pkgs/main/linux-64/arrow-cpp-26.0.0-cuda130_ha4d7c89_100.conda#5a31189cd78fd244bb8637b7a4844e722ced7540647a3c059df62947b02c4b89
 https://repo.anaconda.com/pkgs/main/linux-64/brotlicffi-1.2.1.0-py315h7354ed3_0.conda#21f112cfc9eb2c92a34a623ffe7bdab4ec9a1cc5b98f5acc6d371c8a66a84122
 https://repo.anaconda.com/pkgs/main/linux-64/cryptography-50.0.2-py315hef7b95b_0.conda#77e9c2d71c53a2527244a006b351c649bb20184307dd30ef4de00e24f5e76fb1
+https://repo.anaconda.com/pkgs/main/linux-64/httpx2-2.16.0-py315h06a4308_0.conda#dfc3fb831f2632c14b740c722df9280cb5d20498117eb8a80914c01843934961
 https://repo.anaconda.com/pkgs/main/linux-64/jsonschema-specifications-2025.9.1-py315h06a4308_0.conda#1659256e79ee71545791ef80f1b8884577399edc8431b6046b894015763a65dd
 https://repo.anaconda.com/pkgs/main/linux-64/mypy-2.4.1-py315h47b2149_0.conda#ab627944d64bec8f90900f8de648d550ce5e86344e8136a4b3d47fe6abd65bf4
 https://repo.anaconda.com/pkgs/main/linux-64/pydantic-core-2.50.4-py315h553a12c_0.conda#3c65f14fade623ae9be71b439a8d1393538db183f3a39fa37a06baaf0c623c72
 https://repo.anaconda.com/pkgs/main/linux-64/rich-15.0.0-py315h06a4308_1.conda#27b82ca170a8a0a633c9010937e1196a4ddca56fb98dc4f0f650008b66a8274f
 https://repo.anaconda.com/pkgs/main/linux-64/sqlalchemy-2.0.52-py315h357f0b5_0.conda#0837666261bd7dd8f4a41d3c16323525d1c6c4d6196203454a6aed518ce4009f
 https://repo.anaconda.com/pkgs/main/linux-64/starlette-1.3.1-py315h06a4308_0.conda#09595a18ae3b5066420bfdeb5658bf3ded25387df559fd55903b77aea1c898bd
+https://repo.anaconda.com/pkgs/main/linux-64/joserfc-1.8.0-py315h06a4308_0.conda#dab64d2de1a6b14790c52a151d4c410462f6bec114218597abfb9dbc2d74cefd
 https://repo.anaconda.com/pkgs/main/linux-64/jsonschema-4.26.0-py315h06a4308_0.conda#4871792976653f64eb7d8b0d729ab89c60e09f6eb1aee85f6344449f424e62ff
 https://repo.anaconda.com/pkgs/main/linux-64/pyarrow-26.0.0-cpu_py315h0f44bf7_0.conda#86ef2e82a91a575f9cd35260ee5f5533d36cc8e51ce00505187f04009da63f45
 https://repo.anaconda.com/pkgs/main/linux-64/pydantic-2.14.3-py315h06a4308_0.conda#8d507b6fc0d75a1800cc193909f57dccf0eb12c0a7f1acdafac53aae719f2dcc
@@ -190,6 +194,7 @@ https://conda.anaconda.org/conda-forge/noarch/id-1.6.1-pyhcf101f3_0.conda#54c80a
 https://repo.anaconda.com/pkgs/main/linux-64/keyring-25.7.0-py315h06a4308_1.conda#025ed60d0668b30c7bf6cc381b0b88daface574197d6be43530da65f343cbd0d
 https://repo.anaconda.com/pkgs/main/linux-64/pydantic-settings-2.14.2-py315h06a4308_0.conda#3e5fea79449a2c41e1520e0f56ecbbeade5e95728f73e5784be55850cffe3da0
 https://repo.anaconda.com/pkgs/main/linux-64/requests-2.34.2-py315h06a4308_1.conda#69ba235c5461fe6e7638716161d47a9971562344f2d5f2e9a59dfc34cecbd16d
+https://repo.anaconda.com/pkgs/main/linux-64/authlib-1.9.10-py315h06a4308_0.conda#fde6dd6758d04b24de51ab057b48695f0b8020d080cc2be85f15fee035eb0b30
 https://conda.anaconda.org/conda-forge/noarch/passwordless-2.0.0-pyhd8ed1ab_1.conda#6aeb04d22af638c7911b93307774681e227f029339070af7483a7ce1a0ff7d0c
 https://repo.anaconda.com/pkgs/main/linux-64/requests-toolbelt-1.0.0-py315h06a4308_0.conda#3fd61d08af1ca392bc6ee4f3f20d84433b6cec56187dc169bf5955cb0c2c75e0
 https://conda.anaconda.org/conda-forge/noarch/twine-7.0.0-pyhcf101f3_0.conda#9abcd51d09a4d2da757861ad4684b02ae82ff721db6644e6fe477c5fd7e9278c
