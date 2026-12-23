@@ -54,8 +54,10 @@ keywords = [
 dynamic = ["version"]
 
 dependencies = [
+    "authlib >= 1.9.1",
     "click >= 8.0",
     "duckdb >= 1.0",
+    "httpx2 >= 2.0",
     "pandas >= 3.0",
     "pydantic >= 2.0",
     "pydantic-settings >= 2.10",
