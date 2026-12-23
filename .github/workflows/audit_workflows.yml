@@ -1,0 +1,90 @@
+# Audits the GitHub Actions workflows with zizmor and actionlint.
+#
+# zizmor finds security problems. A finding does not fail the job.
+#
+# actionlint finds errors in the syntax, the expressions and the run scripts of the
+# workflows. An error fails the job.
+name: Audit the workflows
+
+on:
+  # Do not add a job of this workflow to the required checks of the ruleset of main. The
+  # path filter skips the workflow, and a required check that does not run blocks the merge.
+  pull_request:
+    branches:
+      - main
+    paths:
+      - '.github/**'
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/**'
+  # Run each Monday at 04:47 UTC. The online audits find new vulnerabilities in the
+  # actions that the workflows use, also when no workflow changed.
+  schedule:
+    - cron: '47 4 * * 1'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  zizmor:
+    name: Audit the workflows with zizmor
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      # Upload the findings to code scanning.
+      security-events: write
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run zizmor
+        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        with:
+          # Pin the version of zizmor. Dependabot does not update it, so update it
+          # by hand when you update the action.
+          version: 1.33.1
+
+  actionlint:
+    name: Check the workflows with actionlint
+    # Run only on pull requests, not on the push that a merge to main makes. A
+    # compromised actionlint can save an entry in the Actions cache, also when the
+    # job does not use the cache. An entry that a pull request run saves is visible
+    # only to that pull request.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install actionlint
+        # Pin the version and the SHA-256 checksum of the release archive. Dependabot
+        # does not update them. Get the checksum from the file checksums.txt of the
+        # release.
+        env:
+          VERSION: 1.7.12
+          SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+        run: |
+          archive="actionlint_${VERSION}_linux_amd64.tar.gz"
+          curl -sSfLO "https://github.com/rhysd/actionlint/releases/download/v${VERSION}/${archive}"
+          echo "${SHA256}  ${archive}" | sha256sum --check --strict
+          tar -xzf "$archive" actionlint
+
+      - name: Run actionlint
+        # actionlint checks the run scripts with the shellcheck of the runner.
+        run: ./actionlint -color

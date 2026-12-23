@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Date range expressions : A timestamp without a timezone is now read in the timezone Europe/Stockholm.
+  Previously it was read in the local timezone of the machine.
+
 
 ## [0.5.0] - 2026-02-14
 

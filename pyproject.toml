@@ -22,6 +22,8 @@ classifiers = [
     "Programming Language :: Python :: 3 :: Only",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
     "Topic :: Office/Business",
     "Topic :: Scientific/Engineering",
 ]
@@ -60,6 +62,19 @@ dependencies = [
     "streamlit >= 1.66",
     "streamlit-passwordless >= 0.18",
     "sqlalchemy >= 2.0",
+]
+
+[dependency-groups]
+test = [
+    "pytest >= 8.0",
+]
+dev = [
+    {include-group = "test"},
+    "build >= 1.0",
+    "mypy >= 1.0",
+    "pandas-stubs >= 3.0",
+    "ruff >= 0.12",
+    "twine >= 6.0",
 ]
 
 [project.scripts]
@@ -120,8 +135,14 @@ ignore = [
 quote-style = "single"
 
 [tool.pytest.ini_options]
-minversion = "7.0"
-addopts = "-rsxX --tb=short --strict-markers"
+minversion = "8.0"
+# The ignored modules load the config and connect to the database on import. The option
+# --doctest-modules imports each module that it collects, so it must not collect them.
+addopts = """
+    -rsxX --tb=short --strict-markers
+    --ignore=src/elsabio/app/resources.py
+    --ignore=src/elsabio/app/_pages
+"""
 xfail_strict = true
 testpaths = "tests"
 markers = [
