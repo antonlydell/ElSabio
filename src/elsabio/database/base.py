@@ -7,13 +7,16 @@ r"""The base class, the audit columns and the shared column types of the table m
 
 # Standard library
 from datetime import datetime
-from typing import ClassVar
+from typing import Any, ClassVar
 from uuid import UUID
 
 # Third party
-from sqlalchemy import DateTime, MetaData, Numeric, func, inspect
+from sqlalchemy import DateTime, MetaData, Numeric, inspect
+from sqlalchemy.ext.compiler import compiles
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from sqlalchemy.orm.base import NO_VALUE
+from sqlalchemy.sql.compiler import SQLCompiler
+from sqlalchemy.sql.functions import FunctionElement
 
 MoneyTotal = Numeric(20, 3)  # Currency in totals (milli-minor unit precision)
 MoneyPrice = Numeric(20, 6)  # Currency per unit (e.g., per SEK/kWh)
@@ -30,12 +33,47 @@ NAMING_CONVENTION = {
 }
 
 
+class UtcNow(FunctionElement[datetime]):
+    r"""The SQL function that gives the current timestamp of the database in UTC.
+
+    Notes
+    -----
+    On SQL Server, CURRENT_TIMESTAMP is the local time of the server without an offset.
+    A column with a timezone would store it as UTC, which is the wrong instant.
+    SYSUTCDATETIME is used there instead.
+    """
+
+    type = DateTime(timezone=True)
+    inherit_cache = True
+
+
+@compiles(UtcNow)
+def _compile_utc_now(element: UtcNow, compiler: SQLCompiler, **kwargs: Any) -> str:  # noqa: ARG001
+    r"""Compile the function for a database where CURRENT_TIMESTAMP is the correct instant."""
+
+    return 'CURRENT_TIMESTAMP'
+
+
+@compiles(UtcNow, 'mssql')
+def _compile_utc_now_mssql(
+    element: UtcNow,  # noqa: ARG001
+    compiler: SQLCompiler,  # noqa: ARG001
+    **kwargs: Any,  # noqa: ARG001
+) -> str:
+    r"""Compile the function for SQL Server."""
+
+    return 'SYSUTCDATETIME()'
+
+
 class AuditColumnsMixin:
     r"""The audit columns of a table.
 
     The columns are not loaded by default in queries. Access to a column that is not
     loaded raises an exception. The columns belong to the deferred group `audit`.
     A table model inherits from this class before :class:`Base`.
+
+    The timestamps are the instant of the change in UTC. A database without
+    a timezone type, such as SQLite, returns them without a timezone.
 
     Attributes
     ----------
@@ -55,7 +93,7 @@ class AuditColumnsMixin:
 
     updated_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True),
-        onupdate=func.current_timestamp(),
+        onupdate=UtcNow(),
         deferred=True,
         deferred_raiseload=True,
         deferred_group='audit',
@@ -65,7 +103,7 @@ class AuditColumnsMixin:
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
-        server_default=func.current_timestamp(),
+        server_default=UtcNow(),
         deferred=True,
         deferred_raiseload=True,
         deferred_group='audit',

@@ -10,9 +10,11 @@ from datetime import datetime
 
 # Third party
 import pytest
-from sqlalchemy import Constraint, select
+from sqlalchemy import Constraint, Dialect, select, update
+from sqlalchemy.dialects import mssql, postgresql, sqlite
 from sqlalchemy.exc import InvalidRequestError
 from sqlalchemy.orm import undefer_group
+from sqlalchemy.schema import CreateTable
 
 # Local
 from elsabio.database import URL, SessionFactory
@@ -94,6 +96,55 @@ class TestAuditColumnsMixin:
             updated_at = session.scalars(query).one()
 
         assert isinstance(updated_at, datetime)
+
+        # Clean up - None
+        # ===========================================================
+
+
+@pytest.mark.parametrize(
+    ('dialect', 'function_exp'),
+    [
+        pytest.param(sqlite.dialect(), 'CURRENT_TIMESTAMP', id='sqlite'),
+        pytest.param(postgresql.dialect(), 'CURRENT_TIMESTAMP', id='postgresql'),
+        pytest.param(mssql.dialect(), 'SYSUTCDATETIME()', id='mssql'),
+    ],
+)
+class TestAuditTimestampsInUtc:
+    r"""Tests of the SQL function that sets the audit timestamps on each database."""
+
+    def test_an_insert_sets_created_at_in_utc(self, dialect: Dialect, function_exp: str) -> None:
+        r"""Test that the default of `created_at` is the current timestamp in UTC."""
+
+        # Setup - None
+        # ===========================================================
+
+        # Exercise
+        # ===========================================================
+        ddl = str(CreateTable(Base.metadata.tables['currency']).compile(dialect=dialect))
+
+        # Verify
+        # ===========================================================
+        created_at_ddl = next(line for line in ddl.splitlines() if 'created_at' in line)
+
+        assert f'DEFAULT {function_exp}' in created_at_ddl
+
+        # Clean up - None
+        # ===========================================================
+
+    def test_an_update_sets_updated_at_in_utc(self, dialect: Dialect, function_exp: str) -> None:
+        r"""Test that an update sets `updated_at` to the current timestamp in UTC."""
+
+        # Setup
+        # ===========================================================
+        query = update(Currency).values(name='Swedish krona')
+
+        # Exercise
+        # ===========================================================
+        sql = str(query.compile(dialect=dialect))
+
+        # Verify
+        # ===========================================================
+        assert f'updated_at={function_exp}' in sql
 
         # Clean up - None
         # ===========================================================
