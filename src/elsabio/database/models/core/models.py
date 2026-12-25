@@ -67,9 +67,6 @@ class Role(AuditColumnsMixin, Base):
 
     created_by : uuid.UUID or None
         The ID of the user that created the role.
-
-    users : list[elsabio.database.models.User]
-        The users that have the role.
     """
 
     columns__repr__: ClassVar[tuple[str, ...]] = (
@@ -89,8 +86,6 @@ class Role(AuditColumnsMixin, Base):
     name: Mapped[str] = mapped_column(String(64), unique=True)
     rank: Mapped[int] = mapped_column(unique=True)
     description: Mapped[str | None]
-
-    users: Mapped[list['User']] = relationship(back_populates='role')
 
 
 class CustomRole(AuditColumnsMixin, Base):
@@ -217,7 +212,7 @@ class User(AuditColumnsMixin, Base):
     role_id: Mapped[int] = mapped_column(ForeignKey(Role.role_id))
     disabled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
-    role: Mapped[Role] = relationship(back_populates='users')
+    role: Mapped[Role] = relationship()
     custom_roles: Mapped[dict[str, CustomRole]] = relationship(
         secondary='user_custom_role_link',
         passive_deletes=True,
@@ -359,6 +354,8 @@ Index(f'{ExternalIdentity.__tablename__}_user_id_ix', ExternalIdentity.user_id)
 class Invitation(AuditColumnsMixin, Base):
     r"""An invitation for a person to log in as a user that already exists.
 
+    A used invitation has values for both `used_at` and `external_identity_id`.
+
     Attributes
     ----------
     invitation_id : int
@@ -403,10 +400,10 @@ class Invitation(AuditColumnsMixin, Base):
         The external identity that used the invitation.
     """
 
+    # The hash of the token is left out to keep it out of the logs.
     columns__repr__: ClassVar[tuple[str, ...]] = (
         'invitation_id',
         'user_id',
-        'token_hash',
         'token_hash_algorithm',
         'expires_at',
         'used_at',
@@ -431,6 +428,16 @@ class Invitation(AuditColumnsMixin, Base):
 
     user: Mapped[User] = relationship()
     external_identity: Mapped[ExternalIdentity | None] = relationship()
+
+    __table_args__ = (
+        CheckConstraint(
+            or_(
+                and_(used_at.is_(None), external_identity_id.is_(None)),
+                and_(used_at.is_not(None), external_identity_id.is_not(None)),
+            ),
+            name='used_at_external_identity_id',
+        ),
+    )
 
 
 Index(f'{Invitation.__tablename__}_user_id_ix', Invitation.user_id)
@@ -579,7 +586,7 @@ class Currency(AuditColumnsMixin, Base):
     display_decimals : int, default 2
         The number of decimals to display for the currency.
 
-    symbol : str
+    symbol : str or None
         The symbol of the currency.
 
     symbol_minor_unit : str or None
@@ -696,7 +703,8 @@ class SerieType(AuditColumnsMixin, Base):
         A descriptive name of the serie type.
 
     external_id : str or None
-        The unique external ID of the serie type. Is indexed. Max length of 150 characters.
+        The ID of the serie type in the system that the meter data comes from.
+        Max length of 150 characters.
 
     description : str or None
         A description of the serie type.

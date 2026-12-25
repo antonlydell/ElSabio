@@ -350,6 +350,81 @@ class TestInvitation:
         # Clean up - None
         # ===========================================================
 
+    def test_a_used_invitation_is_saved(self, session: Session) -> None:
+        r"""Test that an invitation can be marked as used by an external identity."""
+
+        # Setup
+        # ===========================================================
+        invitation = make_invitation()
+        invitation.used_at = TIMESTAMP
+        invitation.external_identity = make_external_identity()
+        session.add(invitation)
+
+        # Exercise
+        # ===========================================================
+        session.commit()
+
+        # Verify
+        # ===========================================================
+        nr_used = session.scalars(
+            select(func.count()).select_from(Invitation).where(Invitation.used_at.is_not(None))
+        ).one()
+
+        assert nr_used == 1
+
+        # Clean up - None
+        # ===========================================================
+
+    @pytest.mark.raises
+    @pytest.mark.parametrize(
+        ('used_at', 'has_identity'),
+        [
+            pytest.param(TIMESTAMP, False, id='used by no identity'),
+            pytest.param(None, True, id='identity but not used'),
+        ],
+    )
+    def test_used_at_and_the_identity_must_agree(
+        self, session: Session, used_at: datetime | None, has_identity: bool
+    ) -> None:
+        r"""Test that an invitation with only one of the time of use and the identity is rejected."""
+
+        # Setup
+        # ===========================================================
+        invitation = make_invitation()
+        invitation.used_at = used_at
+        invitation.external_identity = make_external_identity() if has_identity else None
+        session.add(invitation)
+
+        # Exercise
+        # ===========================================================
+        with pytest.raises(IntegrityError) as exc_info:
+            session.commit()
+
+        # Verify
+        # ===========================================================
+        assert 'CHECK constraint failed' in exc_info.exconly()
+
+        # Clean up - None
+        # ===========================================================
+
+    def test_the_repr_does_not_show_the_token_hash(self) -> None:
+        r"""Test that the hash of the token cannot reach a log through the repr."""
+
+        # Setup
+        # ===========================================================
+        invitation = make_invitation(token_hash='secret_hash')  # noqa: S106
+
+        # Exercise
+        # ===========================================================
+        output = repr(invitation)
+
+        # Verify
+        # ===========================================================
+        assert 'secret_hash' not in output
+
+        # Clean up - None
+        # ===========================================================
+
     @pytest.mark.raises
     def test_the_token_hash_is_unique(self, session: Session) -> None:
         r"""Test that a second invitation with the same token hash is rejected."""
