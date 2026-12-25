@@ -6,8 +6,9 @@
 r"""Unit tests for the module `database.models.core.models`."""
 
 # Standard library
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from datetime import UTC, datetime
+from functools import partial
 from uuid import UUID
 
 # Third party
@@ -57,11 +58,15 @@ def make_invitation(token_hash: str = 'hash') -> Invitation:  # noqa: S107
 
 
 def make_web_login(
-    success: bool = True, error_code: str | None = None, logged_in_at: datetime = TIMESTAMP
+    success: bool = True,
+    error_code: str | None = None,
+    logged_in_at: datetime = TIMESTAMP,
+    user_id: UUID | None = None,
 ) -> WebLogin:
-    r"""Make a record of a web login with an unknown identity."""
+    r"""Make a record of a web login. The identity is unknown if it has no user."""
 
     return WebLogin(
+        user_id=user_id,
         issuer=ISSUER,
         subject='subject',
         provider_name='keycloak',
@@ -119,8 +124,56 @@ class TestRole:
         # ===========================================================
 
 
+class TestCustomRole:
+    r"""Tests of the table `custom_role`."""
+
+    @pytest.mark.raises
+    def test_the_name_is_unique(self, session: Session) -> None:
+        r"""Test that a second custom role with the same name is rejected."""
+
+        # Setup
+        # ===========================================================
+        session.add_all([CustomRole(name='Economist', rank=rank) for rank in (1, 2)])
+
+        # Exercise
+        # ===========================================================
+        with pytest.raises(IntegrityError) as exc_info:
+            session.commit()
+
+        # Verify
+        # ===========================================================
+        assert 'UNIQUE constraint failed' in exc_info.exconly()
+
+        # Clean up - None
+        # ===========================================================
+
+
 class TestUser:
     r"""Tests of the table `elsabio_user`."""
+
+    def test_a_new_user_can_get_a_new_custom_role(self, session: Session) -> None:
+        r"""Test that a user with no given ID can be saved together with a new custom role."""
+
+        # Setup
+        # ===========================================================
+        role = session.scalars(select(Role).where(Role.name == models.RoleName.USER)).one()
+        custom_role = CustomRole(name='Economist', rank=1)
+        user = User(role=role, custom_roles={'Economist': custom_role})
+        session.add(user)
+
+        # Exercise
+        # ===========================================================
+        session.commit()
+
+        # Verify
+        # ===========================================================
+        link = session.scalars(select(UserCustomRoleLink)).one()
+
+        assert link.user_id == user.user_id, 'link.user_id is not the ID of the user'
+        assert link.custom_role_id == custom_role.custom_role_id, 'link.custom_role_id is incorrect'
+
+        # Clean up - None
+        # ===========================================================
 
     def test_a_user_is_a_human_by_default(self, session: Session) -> None:
         r"""Test that a user inserted without a user type reads back as a human."""
@@ -198,21 +251,21 @@ class TestUser:
         # ===========================================================
 
     @pytest.mark.raises
-    @pytest.mark.parametrize('table', ['invitation', 'web_login'])
+    @pytest.mark.parametrize(
+        'make_record',
+        [
+            pytest.param(make_invitation, id='invitation'),
+            pytest.param(partial(make_web_login, user_id=USER_ID), id='web_login'),
+        ],
+    )
     def test_a_user_with_an_invitation_or_a_web_login_is_not_deleted(
-        self, session: Session, table: str
+        self, session: Session, make_record: Callable[[], Invitation | WebLogin]
     ) -> None:
         r"""Test that an invitation or a web login of a user prevents a delete of the user."""
 
         # Setup
         # ===========================================================
-        if table == 'invitation':
-            session.add(make_invitation())
-        else:
-            web_login = make_web_login()
-            web_login.user_id = USER_ID
-            session.add(web_login)
-
+        session.add(make_record())
         session.commit()
 
         # Exercise

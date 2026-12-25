@@ -275,11 +275,9 @@ class User(BaseModel):
     custom_roles : dict[str, elsabio.models.CustomRole], default {}
         The custom roles of the user. The key is the name of the custom role.
 
-    disabled : bool, default False
-        True if the user is disabled and False otherwise.
-
     disabled_at : datetime.datetime or None, default None
         The timestamp at which the user was disabled (UTC).
+        None if the user is not disabled.
     """
 
     user_id: UUID
@@ -287,7 +285,6 @@ class User(BaseModel):
     user_type: UserType = UserType.HUMAN
     displayname: str | None = None
     custom_roles: dict[str, CustomRole] = Field(default_factory=dict)
-    disabled: bool = False
     disabled_at: datetime | None = None
 
     def is_authorized(self, role: Role | None) -> bool:

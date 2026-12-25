@@ -100,7 +100,7 @@ class CustomRole(AuditColumnsMixin, Base):
 
     Attributes
     ----------
-    role_id : int
+    custom_role_id : int
         The unique ID of the custom role. The primary key of the table.
 
     name : str
@@ -124,13 +124,10 @@ class CustomRole(AuditColumnsMixin, Base):
 
     created_by : uuid.UUID or None
         The ID of the user that created the custom role.
-
-    users : dict[uuid.UUID, elsabio.database.models.User]
-        The users that have the custom role. The key is the ID of the user.
     """
 
     columns__repr__: ClassVar[tuple[str, ...]] = (
-        'role_id',
+        'custom_role_id',
         'name',
         'rank',
         'description',
@@ -142,17 +139,10 @@ class CustomRole(AuditColumnsMixin, Base):
 
     __tablename__ = 'custom_role'
 
-    role_id: Mapped[int] = mapped_column(Identity(), primary_key=True)
+    custom_role_id: Mapped[int] = mapped_column(Identity(), primary_key=True)
     name: Mapped[str] = mapped_column(String(64), unique=True)
     rank: Mapped[int]
     description: Mapped[str | None]
-
-    users: Mapped[dict[UUID, 'User']] = relationship(
-        secondary='user_custom_role_link',
-        back_populates='custom_roles',
-        passive_deletes=True,
-        collection_class=attribute_keyed_dict('user_id'),
-    )
 
 
 class User(AuditColumnsMixin, Base):
@@ -175,11 +165,9 @@ class User(AuditColumnsMixin, Base):
     role_id : int
         The ID of the role of the user. Is indexed.
 
-    disabled : bool, default False
-        True if the user is disabled and False otherwise. Is indexed.
-
     disabled_at : datetime.datetime or None
         The timestamp at which the user was disabled (UTC).
+        None if the user is not disabled.
 
     updated_at : datetime.datetime or None
         The timestamp at which the user was last updated (UTC).
@@ -214,7 +202,6 @@ class User(AuditColumnsMixin, Base):
         'user_type',
         'displayname',
         'role_id',
-        'disabled',
         'disabled_at',
         'updated_at',
         'updated_by',
@@ -228,13 +215,11 @@ class User(AuditColumnsMixin, Base):
     user_type: Mapped[str] = mapped_column(String(32), server_default=UserType.HUMAN.value)
     displayname: Mapped[str | None] = mapped_column(String(150))
     role_id: Mapped[int] = mapped_column(ForeignKey(Role.role_id))
-    disabled: Mapped[bool] = mapped_column(server_default=false())
     disabled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     role: Mapped[Role] = relationship(back_populates='users')
     custom_roles: Mapped[dict[str, CustomRole]] = relationship(
         secondary='user_custom_role_link',
-        back_populates='users',
         passive_deletes=True,
         collection_class=attribute_keyed_dict('name'),
         order_by=CustomRole.rank.desc(),
@@ -245,7 +230,6 @@ class User(AuditColumnsMixin, Base):
 
 
 Index(f'{User.__tablename__}_role_id_ix', User.role_id)
-Index(f'{User.__tablename__}_disabled_ix', User.disabled)
 
 
 class UserCustomRoleLink(Base):
@@ -257,23 +241,25 @@ class UserCustomRoleLink(Base):
         The ID of the user. Part of the primary key of the table.
         A delete of the user deletes the link.
 
-    role_id : int
+    custom_role_id : int
         The ID of the custom role. Part of the primary key of the table.
     """
 
-    columns__repr__: ClassVar[tuple[str, ...]] = ('user_id', 'role_id')
+    columns__repr__: ClassVar[tuple[str, ...]] = ('user_id', 'custom_role_id')
 
     __tablename__ = 'user_custom_role_link'
 
     user_id: Mapped[UUID] = mapped_column(
         ForeignKey(User.user_id, ondelete='CASCADE'), primary_key=True
     )
-    role_id: Mapped[int] = mapped_column(ForeignKey(CustomRole.role_id), primary_key=True)
+    custom_role_id: Mapped[int] = mapped_column(
+        ForeignKey(CustomRole.custom_role_id), primary_key=True
+    )
 
 
 Index(
-    f'{UserCustomRoleLink.__tablename__}_role_id__user_id_ix',
-    UserCustomRoleLink.role_id,
+    f'{UserCustomRoleLink.__tablename__}_custom_role_id__user_id_ix',
+    UserCustomRoleLink.custom_role_id,
     UserCustomRoleLink.user_id,
 )
 
