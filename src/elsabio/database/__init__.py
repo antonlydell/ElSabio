@@ -16,12 +16,12 @@ from .core import (
     bulk_insert_to_table,
     bulk_update_table,
     commit,
-    create_default_roles,
     create_session_factory,
     load_sql_query_as_dataframe,
     make_url,
 )
 from .init import init
+from .models import create_default_roles
 
 # The Public API
 __all__ = [
@@ -34,12 +34,12 @@ __all__ = [
     'bulk_insert_to_table',
     'bulk_update_table',
     'commit',
-    'create_default_roles',
     'create_session_factory',
     'load_sql_query_as_dataframe',
     'make_url',
     # init
     'init',
     # models
+    'create_default_roles',
     'models',
 ]

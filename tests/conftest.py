@@ -24,7 +24,6 @@ from sqlalchemy.orm import sessionmaker
 import elsabio.config.config
 import elsabio.operations.file
 from elsabio.config import (
-    BITWARDEN_PASSWORDLESS_API_URL,
     LOGGING_DEFAULT_DATETIME_FORMAT,
     LOGGING_DEFAULT_FORMAT,
     Language,
@@ -111,11 +110,6 @@ def config_data(tmp_path: Path) -> tuple[str, dict[str, Any]]:
         'engine_config': {'echo': True},
     }
 
-    bwp_config = {
-        'public_key': 'bwp_public_key',
-        'private_key': 'bwp_private_key',
-        'url': BITWARDEN_PASSWORDLESS_API_URL,
-    }
     tariff_analyzer = {
         'enabled': True,
         'data_dir': DEFAULT_DATA_DIR,
@@ -172,7 +166,6 @@ def config_data(tmp_path: Path) -> tuple[str, dict[str, Any]]:
         'languages': (Language.EN,),
         'default_language': Language.EN,
         'database': database_config,
-        'bwp': bwp_config,
         'tariff_analyzer': tariff_analyzer,
         'logging': logging_config,
     }

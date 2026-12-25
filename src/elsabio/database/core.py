@@ -7,30 +7,124 @@ r"""The core database functionality."""
 
 # Standard library
 import logging
+import sqlite3
 from collections.abc import Mapping, Sequence
 from typing import Any, cast
 
 # Third party
 import pandas as pd
 from sqlalchemy import URL as URL
+from sqlalchemy import Engine, create_engine, event, update
 from sqlalchemy import make_url as make_url
-from sqlalchemy import update
+from sqlalchemy.engine.interfaces import DBAPIConnection
 from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import DeclarativeBase, sessionmaker
+from sqlalchemy.orm import Session as Session
+from sqlalchemy.pool import ConnectionPoolEntry
 from sqlalchemy.sql.elements import TextClause
 from sqlalchemy.sql.selectable import Select
-from streamlit_passwordless.database import Session as Session
-from streamlit_passwordless.database import SessionFactory as SessionFactory
-from streamlit_passwordless.database import create_default_roles as create_default_roles
-from streamlit_passwordless.database import create_session_factory as create_session_factory
 
 # Local
 from elsabio.core import OperationResult, has_required_columns
 from elsabio.database.models.core.models import Base
 from elsabio.models.core import DtypeMapping
 
+type SessionFactory = sessionmaker[Session]
 type SQLQuery = str | Select | TextClause
 
 logger = logging.getLogger(__name__)
+
+
+@event.listens_for(Engine, 'connect')
+def enable_sqlite_foreign_keys(
+    dbapi_connection: DBAPIConnection,
+    connection_record: ConnectionPoolEntry,  # noqa: ARG001
+) -> None:
+    r"""Enable the foreign key constraints when a new connection to a SQLite database is made.
+
+    Parameters
+    ----------
+    dbapi_connection : sqlalchemy.engine.interfaces.DBAPIConnection
+        The new connection. A connection to another database than SQLite is not changed.
+
+    connection_record : sqlalchemy.pool.ConnectionPoolEntry
+        The record of the connection in the connection pool.
+    """
+
+    if type(dbapi_connection).__module__ != 'sqlite3':
+        return
+
+    cursor = dbapi_connection.cursor()
+
+    try:
+        cursor.execute('PRAGMA foreign_keys=ON')
+    except sqlite3.Error:
+        logger.exception(
+            'Error enabling foreign keys for SQLite!\n'
+            'Is your version of SQLite < v3.6.19 or compiled with the SQLITE_OMIT_FOREIGN_KEY '
+            'or SQLITE_OMIT_TRIGGER symbols enabled?'
+        )
+
+    cursor.close()
+
+
+def create_session_factory(
+    url: str | URL,
+    autoflush: bool = False,
+    expire_on_commit: bool = False,
+    create_database: bool = True,
+    base: type[DeclarativeBase] | None = None,
+    connect_args: dict[Any, Any] | None = None,
+    **engine_config: Any,
+) -> SessionFactory:
+    r"""Create the session factory, which can produce database sessions.
+
+    The database engine is bound to each session produced by the factory.
+
+    Parameters
+    ----------
+    url : str or elsabio.db.URL
+        The SQLAlchemy database url.
+
+    autoflush : bool, default False
+        Automatically flush pending changes within the session to the database
+        before executing new SQL statements.
+
+    expire_on_commit : bool, default False
+        If True make the connection between the models and the database expire after a
+        transaction within a session has been committed and if False make the database models
+        accessible after the commit.
+
+    create_database : bool, default True
+        If True the database table schema will be created if it does not exist.
+
+    base : type[sqlalchemy.orm.DeclarativeBase] or None, default None
+        The declarative base class that contains the metadata of the tables to create
+        if `create_database` is True. If None :class:`elsabio.database.models.Base` is used.
+
+    connect_args : dict[Any, Any] or None, default None
+        Additional arguments sent to the database driver upon
+        connection that further customizes the connection.
+
+    **engine_config : Any
+        Additional keyword arguments passed to the :func:`sqlalchemy.create_engine` function.
+
+    Returns
+    -------
+    session_factory : elsabio.db.SessionFactory
+        The session factory that can produce new database sessions.
+    """
+
+    engine = create_engine(url=url, connect_args=connect_args or {}, **engine_config)
+    session_factory = sessionmaker(
+        bind=engine, autoflush=autoflush, expire_on_commit=expire_on_commit
+    )
+
+    if create_database:
+        _base = Base if base is None else base
+        _base.metadata.create_all(bind=engine)
+
+    return session_factory
 
 
 def commit(session: Session, error_msg: str = 'Error committing transaction!') -> OperationResult:

@@ -10,10 +10,6 @@ timeout = 30
 [database.engine_config]
 echo = true
 
-[bwp]
-public_key = 'bwp_public_key'
-private_key = 'bwp_private_key'
-
 [logging]
 disabled = false
 min_log_level = 'INFO'

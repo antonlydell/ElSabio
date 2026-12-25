@@ -6,11 +6,11 @@
 r"""The default data of the core tables."""
 
 # Local
-
 from elsabio.database.core import Session
+from elsabio.models import DEFAULT_ROLES
 from elsabio.models.core import SerieTypeEnum
 
-from .models import Currency, SerieType, Unit
+from .models import Currency, Role, SerieType, Unit
 
 # Currency
 default_currencies = (
@@ -125,6 +125,26 @@ default_serie_types = (
         'name': 'Max Debitable Active Power Consumption Low Load',
     },
 )
+
+
+def create_default_roles(session: Session) -> tuple[Role, ...]:
+    r"""Add the default roles to the session.
+
+    Parameters
+    ----------
+    session : elsabio.db.Session
+        An active database session.
+
+    Returns
+    -------
+    roles : tuple[elsabio.database.models.Role, ...]
+        The default roles, ordered by rank. The roles are not committed.
+    """
+
+    roles = tuple(Role(**role.model_dump()) for role in DEFAULT_ROLES)
+    session.add_all(roles)
+
+    return roles
 
 
 def add_default_core_models_to_session(session: Session) -> None:

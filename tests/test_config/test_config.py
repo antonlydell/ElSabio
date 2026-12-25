@@ -7,24 +7,19 @@ r"""Unit tests for the module config.config."""
 
 # Standard library
 from pathlib import Path
-from types import MappingProxyType
 from typing import Any, ClassVar
 from zoneinfo import ZoneInfo
 
 # Third party
 import pytest
-from pydantic import AnyHttpUrl
 
 # Local
 from elsabio import exceptions
 from elsabio.config import (
-    BITWARDEN_PASSWORDLESS_API_URL,
     SECRETS_FILE_ENV_VAR,
     ConfigManager,
     load_config,
 )
-
-bwp = MappingProxyType({'public_key': 'bwp_public_key', 'private_key': 'bwp_private_key'})
 
 
 class TestConfigManagerTimezone:
@@ -40,7 +35,7 @@ class TestConfigManagerTimezone:
 
         # Exercise
         # ===========================================================
-        cm = ConfigManager(bwp=bwp)
+        cm = ConfigManager()
 
         # Verify
         # ===========================================================
@@ -65,7 +60,7 @@ class TestConfigManagerTimezone:
 
         # Exercise
         # ===========================================================
-        cm = ConfigManager(timezone=timezone, bwp=bwp)
+        cm = ConfigManager(timezone=timezone)
 
         # Verify
         # ===========================================================
@@ -89,7 +84,7 @@ class TestConfigManagerTimezone:
 
         # Exercise
         # ===========================================================
-        cm = ConfigManager(timezone=timezone, bwp=bwp)
+        cm = ConfigManager(timezone=timezone)
 
         # Verify
         # ===========================================================
@@ -113,7 +108,7 @@ class TestConfigManagerTimezone:
         # Exercise
         # ===========================================================
         with pytest.raises(exceptions.ConfigError) as exc_info:
-            ConfigManager(timezone='invalid', bwp=bwp)
+            ConfigManager(timezone='invalid')
 
         # Verify
         # ===========================================================
@@ -136,7 +131,7 @@ class TestConfigManagerTimezone:
         # Exercise
         # ===========================================================
         with pytest.raises(exceptions.ConfigError) as exc_info:
-            ConfigManager(timezone=[], bwp=bwp)
+            ConfigManager(timezone=[])
 
         # Verify
         # ===========================================================
@@ -162,23 +157,13 @@ class TestConfigManagerEnvVarsAndSecrets:
         # Setup
         # ===========================================================
         tz = 'UTC'
-        bwp_url = 'https://test.bwp.com'
-        bwp_public_key = 'public_key'
-        bwp_private_key = 'private_key'
-        bwp_url = 'https://test.bwp.com'
-        bwp_exp_values = (
-            ('public_key', bwp_public_key),
-            ('private_key', bwp_private_key),
-            ('url', AnyHttpUrl(bwp_url)),
-        )
         db_url_env = 'sqlite:///ElSabio_from_env.db'
         db_url_init = 'sqlite:///ElSabio_from_init.db'
 
         monkeypatch.setenv('ElSabio_database__url', db_url_env)
-        monkeypatch.setenv('elsabio_bwp__url', bwp_url)
-        monkeypatch.setenv('ELSABIO_BWP__public_key', bwp_public_key)
-        monkeypatch.setenv('ELSABIO_Bwp__private_key', bwp_private_key)
-        monkeypatch.setenv('elsabio_bwp__invalid', 'invalid')  # Extra value that should be ignored
+        monkeypatch.setenv('elsabio_database__autoflush', 'true')
+        monkeypatch.setenv('ELSABIO_Database__expire_on_commit', 'true')
+        monkeypatch.setenv('elsabio_database__invalid', 'invalid')  # Is ignored.
         monkeypatch.setenv('elsabio_timezone', tz)
 
         # Exercise
@@ -191,10 +176,8 @@ class TestConfigManagerEnvVarsAndSecrets:
 
         assert str(cm.timezone) == tz, 'cm.timezone is incorrect!'
         assert str(cm.database.url) == db_url_init, 'cm.database.url is incorrect!'
-
-        bwp_cfg = cm.bwp
-        for attr, exp_value in bwp_exp_values:
-            assert getattr(bwp_cfg, attr) == exp_value, f'bwp_cfg.{attr} is incorrect!'
+        assert cm.database.autoflush is True, 'cm.database.autoflush is incorrect!'
+        assert cm.database.expire_on_commit is True, 'cm.database.expire_on_commit is incorrect!'
 
         # Clean up - None
         # ===========================================================
@@ -210,43 +193,38 @@ class TestConfigManagerEnvVarsAndSecrets:
 
         # Setup
         # ===========================================================
-        bwp_public_key = 'public_key'
-        bwp_private_key_secret = 'private_key_secret'  # noqa: S105
-        bwp_private_key_init = 'private_key_init'
-        bwp_private_key_env = 'private_key_env_var'
-        bwp_exp_values = (
-            ('public_key', bwp_public_key),
-            ('private_key', bwp_private_key_init),
-            ('url', BITWARDEN_PASSWORDLESS_API_URL),
-        )
-        db_url = 'sqlite:///ElSabio_from_secret.db'
+        db_url_file = 'sqlite:///ElSabio_from_secret.db'
+        db_url_env = 'sqlite:///ElSabio_from_env.db'
+        db_url_init = 'sqlite:///ElSabio_from_init.db'
         secrets_file_content = f"""\
-[database]
-url = '{db_url}'
+timezone = 'UTC'
 
-[bwp]
-public_key = '{bwp_public_key}'
-private_key = '{bwp_private_key_secret}'
+[database]
+url = '{db_url_file}'
+autoflush = false
+expire_on_commit = true
 """
         secrets_file = tmp_path / '.elsabio'
         secrets_file.write_text(secrets_file_content)
 
-        monkeypatch.setenv('ELSABIO_BWP__PRIVATE_KEY', bwp_private_key_env)
+        monkeypatch.setenv('ELSABIO_DATABASE__URL', db_url_env)
+        monkeypatch.setenv('ELSABIO_DATABASE__AUTOFLUSH', 'true')
         monkeypatch.setenv(SECRETS_FILE_ENV_VAR, str(secrets_file))
 
         # Exercise
         # ===========================================================
-        cm = ConfigManager(bwp={'private_key': bwp_private_key_init})
+        cm = ConfigManager(database={'url': db_url_init})
 
         # Verify
         # ===========================================================
         print(f'result\n{cm}\n')
 
-        assert str(cm.database.url) == db_url, 'cm.database.url is incorrect!'
-
-        bwp_cfg = cm.bwp
-        for attr, exp_value in bwp_exp_values:
-            assert getattr(bwp_cfg, attr) == exp_value, f'bwp_cfg.{attr} is incorrect!'
+        assert str(cm.timezone) == 'UTC', 'cm.timezone is not from the secrets file!'
+        assert str(cm.database.url) == db_url_init, 'cm.database.url is not from the constructor!'
+        assert cm.database.autoflush is True, 'cm.database.autoflush is not from the env var!'
+        assert cm.database.expire_on_commit is True, (
+            'cm.database.expire_on_commit is not from the secrets file!'
+        )
 
         # Clean up - None
         # ===========================================================
@@ -264,7 +242,7 @@ private_key = '{bwp_private_key_secret}'
         # Exercise
         # ===========================================================
         with pytest.raises(exceptions.SecretsFileNotFoundError) as exc_info:
-            ConfigManager(bwp=bwp)
+            ConfigManager()
 
         # Verify
         # ===========================================================
@@ -292,7 +270,7 @@ private_key = '{bwp_private_key_secret}'
         # Exercise
         # ===========================================================
         with pytest.raises(exceptions.SecretsFileNotFoundError) as exc_info:
-            ConfigManager(bwp=bwp)
+            ConfigManager()
 
         # Verify
         # ===========================================================
@@ -325,7 +303,7 @@ private_key = '{bwp_private_key_secret}'
         # Exercise
         # ===========================================================
         with pytest.raises(exceptions.ParseConfigError) as exc_info:
-            ConfigManager(bwp=bwp)
+            ConfigManager()
 
         # Verify
         # ===========================================================
@@ -333,6 +311,32 @@ private_key = '{bwp_private_key_secret}'
         print(error_msg)
 
         assert error_msg_exp in error_msg
+
+        # Clean up - None
+        # ===========================================================
+
+
+class TestConfigManagerUnknownSection:
+    r"""Tests of a section that the configuration does not know."""
+
+    @pytest.mark.raises
+    def test_the_section_is_rejected(self) -> None:
+        r"""Test that a config with the removed section `bwp` fails with an error that names it."""
+
+        # Setup - None
+        # ===========================================================
+
+        # Exercise
+        # ===========================================================
+        with pytest.raises(exceptions.ConfigError) as exc_info:
+            ConfigManager(bwp={'public_key': 'public_key', 'private_key': 'private_key'})
+
+        # Verify
+        # ===========================================================
+        error_msg = exc_info.exconly()
+
+        assert 'bwp' in error_msg, 'error_msg does not name the section'
+        assert 'Extra inputs are not permitted' in error_msg, 'error_msg does not give the reason'
 
         # Clean up - None
         # ===========================================================

@@ -9,7 +9,10 @@ r"""The pages of the ElSabio web app."""
 from enum import StrEnum
 
 # Local
-from elsabio.app.auth import Role, SuperUserRole
+from elsabio.authorization import Action, Resource
+from elsabio.models import PendingRole, Role, SuperuserRole
+
+VIEW = Action(name='view')
 
 
 class Pages(StrEnum):
@@ -22,8 +25,25 @@ class Pages(StrEnum):
 
 
 # The role required to use a gated page. A user of a role of higher rank may use it too.
-# The router shows a gated page in the navigation only to a user who may use it and the
-# page guards its entry point with the same role, so the two cannot disagree.
+# Each gated page must have an entry, because a page with no required role is denied.
 REQUIRED_ROLES: dict[Pages, Role] = {
-    Pages.TARIFF_DESIGN: SuperUserRole,
+    Pages.HOME: PendingRole,
+    Pages.TARIFF_DESIGN: SuperuserRole,
 }
+
+
+def page_resource(page: Pages) -> Resource:
+    r"""Make the resource of an access evaluation from a page.
+
+    Parameters
+    ----------
+    page : elsabio.app._pages.Pages
+        The page to access.
+
+    Returns
+    -------
+    elsabio.authorization.Resource
+        The resource. Its ID is the path of the page.
+    """
+
+    return Resource(type='page', id=page)

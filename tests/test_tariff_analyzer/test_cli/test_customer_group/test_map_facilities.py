@@ -20,7 +20,6 @@ from sqlalchemy import select
 import elsabio.cli.main
 from elsabio.cli.main import main
 from elsabio.config import (
-    BitwardenPasswordlessConfig,
     ConfigManager,
     DatabaseConfig,
     load_config,
@@ -64,7 +63,6 @@ def mocked_load_config(
 
     cm = ConfigManager(
         database=DatabaseConfig(url=url),
-        bwp=BitwardenPasswordlessConfig(public_key='public_key', private_key='private_key'),
     )
 
     m = Mock(spec_set=load_config, name='mocked_load_config', return_value=cm)

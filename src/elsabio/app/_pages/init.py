@@ -13,7 +13,7 @@ from elsabio.app.controllers.init import controller
 from elsabio.app.info import APP_HOME_PAGE_URL, APP_ISSUES_PAGE_URL, MAINTAINER_INFO
 from elsabio.app.resources import cm, session_factory
 
-ABOUT = f"""Initialize the database of ElSabio and create an admin user.
+ABOUT = f"""Initialize the ElSabio database.
 
 {MAINTAINER_INFO}
 """

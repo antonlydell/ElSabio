@@ -15,76 +15,63 @@ from uuid import uuid4
 # Third party
 import pytest
 import streamlit as st
-import streamlit_passwordless as stp
 from streamlit.testing.v1 import AppTest
 
 # Local
 from elsabio.app import APP_PATH
 from elsabio.database import URL, SessionFactory
 from elsabio.database.models.tariff_analyzer import Tariff
+from elsabio.models import (
+    AdminRole,
+    PendingRole,
+    Role,
+    SuperuserRole,
+    User,
+    UserRole,
+    ViewerRole,
+)
 from tests.config import APP_TEST_TIMEOUT, BUSINESS_TIMEZONE
 
 
-def _signed_in_user(role: stp.Role) -> stp.User:
-    r"""Create a signed in user with the supplied role.
+def _logged_in_user(role: Role) -> User:
+    r"""Create a logged-in user with the supplied role."""
 
-    Parameters
-    ----------
-    role : streamlit_passwordless.Role
-        The role of the user.
-
-    Returns
-    -------
-    streamlit_passwordless.User
-        The signed in user.
-    """
-
-    user_id = uuid4()
-
-    return stp.User(
-        user_id=user_id,
-        username=f'{role.name.lower()}@elsabio.com',
-        role=role,
-        sign_in=stp.UserSignIn(
-            user_id=user_id,
-            sign_in_timestamp=datetime(2025, 10, 1, 12, 0, 0),
-            success=True,
-            origin='http://localhost:8501',
-            device='Firefox',
-            country='SE',
-            credential_nickname='ElSabio',
-            credential_id='credential_id',
-            sign_in_type='passkey_signin',
-        ),
-    )
+    return User(user_id=uuid4(), displayname=f'Ada the {role.name}', role=role)
 
 
 @pytest.fixture
-def viewer() -> stp.User:
-    r"""A signed in user with the Viewer role."""
+def pending() -> User:
+    r"""A logged-in user with the Pending role."""
 
-    return _signed_in_user(role=stp.ViewerRole)
-
-
-@pytest.fixture
-def user() -> stp.User:
-    r"""A signed in user with the User role."""
-
-    return _signed_in_user(role=stp.UserRole)
+    return _logged_in_user(role=PendingRole)
 
 
 @pytest.fixture
-def superuser() -> stp.User:
-    r"""A signed in user with the Superuser role."""
+def viewer() -> User:
+    r"""A logged-in user with the Viewer role."""
 
-    return _signed_in_user(role=stp.SuperUserRole)
+    return _logged_in_user(role=ViewerRole)
 
 
 @pytest.fixture
-def admin() -> stp.User:
-    r"""A signed in user with the Admin role."""
+def user() -> User:
+    r"""A logged-in user with the User role."""
 
-    return _signed_in_user(role=stp.AdminRole)
+    return _logged_in_user(role=UserRole)
+
+
+@pytest.fixture
+def superuser() -> User:
+    r"""A logged-in user with the Superuser role."""
+
+    return _logged_in_user(role=SuperuserRole)
+
+
+@pytest.fixture
+def admin() -> User:
+    r"""A logged-in user with the Admin role."""
+
+    return _logged_in_user(role=AdminRole)
 
 
 @pytest.fixture

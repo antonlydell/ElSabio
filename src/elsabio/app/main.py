@@ -5,18 +5,14 @@
 
 r"""The entry point of the ElSabio web app."""
 
-# Standard library
-from pathlib import Path
-
 # Third party
 import streamlit as st
 
 # Local
-from elsabio.app._pages import REQUIRED_ROLES, Pages
-from elsabio.app.auth import authenticated
+from elsabio.app._pages import Pages
+from elsabio.app.authentication import authenticated
+from elsabio.app.authorization import can_view
 from elsabio.app.components import sidebar
-
-APP_PATH = Path(__file__)
 
 
 def main() -> None:
@@ -26,7 +22,7 @@ def main() -> None:
 
     pages = [st.Page(page=Pages.HOME, title='Home', icon='🏡')]
 
-    if user is not None and user.is_authorized(role=REQUIRED_ROLES[Pages.TARIFF_DESIGN]):
+    if can_view(user=user, page=Pages.TARIFF_DESIGN):
         pages.append(st.Page(page=Pages.TARIFF_DESIGN, title='Tariff Design', icon='🧾'))
 
     pages.append(st.Page(page=Pages.SIGN_IN, title='Sign in', icon='🔑', default=True))

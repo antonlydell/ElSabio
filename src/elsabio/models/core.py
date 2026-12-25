@@ -7,14 +7,15 @@ r"""The core data models of ElSabio."""
 
 # Standard library
 from collections.abc import Hashable
+from datetime import datetime
 from enum import StrEnum
 from typing import Any, ClassVar
+from uuid import UUID
 
 # Third party
 import pandas as pd
 from pydantic import BaseModel as PydanticBaseModel
-from pydantic import ConfigDict, ValidationError
-from streamlit_passwordless import User as User
+from pydantic import ConfigDict, Field, ValidationError
 
 # Local
 from elsabio.exceptions import ElSabioError
@@ -124,6 +125,186 @@ class BaseModel(PydanticBaseModel):
             super().__init__(**kwargs)
         except ValidationError as e:
             raise ElSabioError(str(e)) from None
+
+
+class RoleName(StrEnum):
+    r"""The names of the default roles.
+
+    Members
+    -------
+    PENDING
+        A user that an Admin has not approved yet.
+
+    VIEWER
+        A user that can look at data but change nothing.
+
+    USER
+        The normal role.
+
+    SUPERUSER
+        A user that manages domain objects such as tariffs.
+
+    ADMIN
+        A user that administrates the ElSabio installation.
+    """
+
+    PENDING = 'Pending'
+    VIEWER = 'Viewer'
+    USER = 'User'
+    SUPERUSER = 'Superuser'
+    ADMIN = 'Admin'
+
+
+class UserType(StrEnum):
+    r"""The kinds of users.
+
+    Members
+    -------
+    HUMAN
+        A person.
+
+    MACHINE
+        A program of the grid company.
+
+    AGENT
+        An AI agent with its own identity at the identity provider.
+    """
+
+    HUMAN = 'human'
+    MACHINE = 'machine'
+    AGENT = 'agent'
+
+
+class Role(BaseModel):
+    r"""The level of permission of a user.
+
+    Compare `name` with :class:`RoleName` or compare `rank`.
+    Never compare two roles with ``==``.
+
+    Attributes
+    ----------
+    name : str
+        The unique name of the role.
+
+    rank : int
+        The unique rank of the role. A role with a higher rank
+        holds all the permissions of the roles with a lower rank.
+
+    description : str or None, default None
+        A description of the role.
+
+    Notes
+    -----
+    The operator ``==`` compares all the fields. Two roles with the same name
+    and rank but with different descriptions are therefore not equal.
+    """
+
+    name: str
+    rank: int
+    description: str | None = None
+
+
+PendingRole = Role(
+    name=RoleName.PENDING,
+    rank=0,
+    description='A user who has logged in but whom an Admin has not approved yet.',
+)
+ViewerRole = Role(
+    name=RoleName.VIEWER,
+    rank=1,
+    description='A person who may look at data but change nothing.',
+)
+UserRole = Role(
+    name=RoleName.USER,
+    rank=2,
+    description='A person who runs calculations, compares tariffs and makes exports.',
+)
+SuperuserRole = Role(
+    name=RoleName.SUPERUSER,
+    rank=3,
+    description='A domain expert who may create, modify and delete domain objects such as tariffs.',
+)
+AdminRole = Role(
+    name=RoleName.ADMIN,
+    rank=4,
+    description='A person who administrates the ElSabio installation and its users.',
+)
+
+DEFAULT_ROLES = (PendingRole, ViewerRole, UserRole, SuperuserRole, AdminRole)
+
+
+class CustomRole(BaseModel):
+    r"""A label that adapts how the pages look for the work of a user.
+
+    A custom role gives no permissions.
+
+    Attributes
+    ----------
+    name : str
+        The unique name of the custom role.
+
+    rank : int
+        The rank of the custom role. Two custom roles can have the same rank.
+
+    description : str or None, default None
+        A description of the custom role.
+    """
+
+    name: str
+    rank: int
+    description: str | None = None
+
+
+class User(BaseModel):
+    r"""A person, a machine or an agent that ElSabio knows and authorizes.
+
+    Attributes
+    ----------
+    user_id : uuid.UUID
+        The unique ID of the user.
+
+    role : elsabio.models.Role
+        The role of the user.
+
+    user_type : elsabio.models.UserType, default elsabio.models.UserType.HUMAN
+        The kind of the user.
+
+    displayname : str or None, default None
+        A name of the user that is easy for a person to recognize.
+
+    custom_roles : dict[str, elsabio.models.CustomRole], default {}
+        The custom roles of the user. The key is the name of the custom role.
+
+    disabled : bool, default False
+        True if the user is disabled and False otherwise.
+
+    disabled_at : datetime.datetime or None, default None
+        The timestamp at which the user was disabled (UTC).
+    """
+
+    user_id: UUID
+    role: Role
+    user_type: UserType = UserType.HUMAN
+    displayname: str | None = None
+    custom_roles: dict[str, CustomRole] = Field(default_factory=dict)
+    disabled: bool = False
+    disabled_at: datetime | None = None
+
+    def is_authorized(self, role: Role | None) -> bool:
+        r"""Check if the role of the user has at least the rank of a required role.
+
+        Parameters
+        ----------
+        role : elsabio.models.Role or None
+            The required role. If None each user is authorized.
+
+        Returns
+        -------
+        bool
+            True if the user is authorized and False otherwise.
+        """
+
+        return role is None or self.role.rank >= role.rank
 
 
 class BaseDataFrameModel(BaseModel):

@@ -10,11 +10,12 @@ import logging
 
 # Third party
 import streamlit as st
-import streamlit_passwordless as stp
 
 # Local
 from elsabio import exceptions
+from elsabio.app._pages import REQUIRED_ROLES, VIEW, page_resource
 from elsabio.app.components.icons import ICON_ERROR
+from elsabio.authorization import PolicyDecisionPoint, RankPolicy
 from elsabio.config import load_config
 from elsabio.database import SQLAlchemyError, create_session_factory
 from elsabio.database.models import Base
@@ -47,6 +48,9 @@ except SQLAlchemyError as e:
     st.error('Error connecting to database! Check the logs for more details.', icon=ICON_ERROR)
     st.stop()
 
-bwp_client = stp.BitwardenPasswordlessClient(
-    public_key=cm.bwp.public_key, private_key=cm.bwp.private_key
+pdp: PolicyDecisionPoint = RankPolicy(
+    rules={
+        (resource.type, resource.id, VIEW.name): role
+        for resource, role in ((page_resource(page), role) for page, role in REQUIRED_ROLES.items())
+    }
 )

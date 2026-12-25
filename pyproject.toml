@@ -142,6 +142,8 @@ minversion = "8.0"
 # --doctest-modules imports each module that it collects, so it must not collect them.
 addopts = """
     -rsxX --tb=short --strict-markers
+    --ignore=src/elsabio/app/authorization.py
+    --ignore=src/elsabio/app/main.py
     --ignore=src/elsabio/app/resources.py
     --ignore=src/elsabio/app/_pages
 """

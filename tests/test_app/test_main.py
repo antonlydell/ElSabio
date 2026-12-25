@@ -1,0 +1,155 @@
+# ElSabio
+# Copyright (C) 2025-present Anton Lydell
+# SPDX-License-Identifier: GPL-3.0-or-later
+# See the LICENSE file in the project root for details.
+
+r"""Wiring tests for the router, the sidebar and the pages that belong to no module."""
+
+# Standard library
+from uuid import uuid4
+
+# Third party
+import pytest
+from streamlit.testing.v1 import AppTest
+
+# Local
+from elsabio.app._pages import Pages
+from elsabio.app.authentication import SK_USER
+from elsabio.models import PendingRole, User
+from tests.test_app.helpers import landed_on_sign_in
+
+HOME_SUBHEADER = 'The Simple Electricity Meter Data Analysis Platform'
+
+
+def home_rendered(at: AppTest) -> bool:
+    r"""Check if the Home page was rendered."""
+
+    return HOME_SUBHEADER in {s.value for s in at.subheader}
+
+
+# =================================================================================================
+# Tests
+# =================================================================================================
+
+
+class TestHomePage:
+    r"""Tests of who can reach the Home page."""
+
+    @pytest.mark.parametrize('fixture_name', ['pending', 'viewer', 'user', 'superuser', 'admin'])
+    def test_each_role_reaches_the_page(
+        self, app: AppTest, fixture_name: str, request: pytest.FixtureRequest
+    ) -> None:
+        r"""Test that each logged-in user reaches the Home page."""
+
+        # Setup
+        # ===========================================================
+        app.session_state[SK_USER] = request.getfixturevalue(fixture_name)
+
+        # Exercise
+        # ===========================================================
+        at = app.switch_page(Pages.HOME).run()
+
+        # Verify
+        # ===========================================================
+        rendered = home_rendered(at)
+
+        assert not at.exception, f'at.exception is not empty: {at.exception}'
+        assert rendered, 'rendered is False'
+
+        # Clean up - None
+        # ===========================================================
+
+    def test_a_visitor_is_redirected_to_sign_in(self, app: AppTest) -> None:
+        r"""Test that a person who is not logged in lands on the Sign in page."""
+
+        # Setup - None
+        # ===========================================================
+
+        # Exercise
+        # ===========================================================
+        at = app.switch_page(Pages.HOME).run()
+
+        # Verify
+        # ===========================================================
+        rendered = home_rendered(at)
+        on_sign_in = landed_on_sign_in(at)
+
+        assert not at.exception, f'at.exception is not empty: {at.exception}'
+        assert not rendered, 'rendered is True'
+        assert on_sign_in, 'on_sign_in is False'
+
+        # Clean up - None
+        # ===========================================================
+
+
+class TestSignInPage:
+    r"""Tests of the Sign in page."""
+
+    def test_the_page_says_that_login_is_not_available(self, app: AppTest) -> None:
+        r"""Test that the page shows its title and tells that login is not available yet."""
+
+        # Setup - None
+        # ===========================================================
+
+        # Exercise
+        # ===========================================================
+        at = app.run()
+
+        # Verify
+        # ===========================================================
+        titles = [t.value for t in at.title]
+        messages = [i.value for i in at.info]
+
+        assert not at.exception, f'at.exception is not empty: {at.exception}'
+        assert titles == ['ElSabio ⚡'], 'titles is incorrect'
+        assert messages == ['Login is not available yet.'], 'messages is incorrect'
+
+        # Clean up - None
+        # ===========================================================
+
+
+class TestSidebar:
+    r"""Tests of the user info in the sidebar."""
+
+    def test_the_display_name_and_the_role_are_shown(self, app: AppTest, superuser: User) -> None:
+        r"""Test that the sidebar shows the display name and the role of the user."""
+
+        # Setup
+        # ===========================================================
+        app.session_state[SK_USER] = superuser
+
+        # Exercise
+        # ===========================================================
+        at = app.run()
+
+        # Verify
+        # ===========================================================
+        user_info = at.sidebar.markdown[0].value
+
+        assert not at.exception, f'at.exception is not empty: {at.exception}'
+        assert 'Ada the Superuser' in user_info, 'user_info does not have the display name'
+        assert '**Role :** Superuser' in user_info, 'user_info does not have the role'
+
+        # Clean up - None
+        # ===========================================================
+
+    def test_a_user_without_a_display_name_is_unknown(self, app: AppTest) -> None:
+        r"""Test that a user with no display name is shown as an unknown user."""
+
+        # Setup
+        # ===========================================================
+        app.session_state[SK_USER] = User(user_id=uuid4(), role=PendingRole)
+
+        # Exercise
+        # ===========================================================
+        at = app.run()
+
+        # Verify
+        # ===========================================================
+        user_info = at.sidebar.markdown[0].value
+
+        assert not at.exception, f'at.exception is not empty: {at.exception}'
+        assert 'Unknown user' in user_info, 'user_info does not have the fallback name'
+
+        # Clean up - None
+        # ===========================================================

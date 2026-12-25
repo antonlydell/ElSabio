@@ -17,6 +17,7 @@ from sqlalchemy.exc import IntegrityError
 import elsabio.database.models.core as core_models
 import elsabio.database.models.tariff_analyzer as ta_models
 from elsabio.database import create_session_factory, init
+from elsabio.models import RoleName
 
 # =============================================================================================
 # Tests
@@ -36,19 +37,21 @@ class TestInit:
         session_factory = create_session_factory(url=url, create_database=True)
 
         get_tables_query = text("SELECT name FROM sqlite_master WHERE type = 'table'")
-        tables_exp = {
-            t.__tablename__
-            for m in core_models.__dict__
-            if hasattr(t := getattr(core_models, m), '__tablename__')
-        } | {
-            t.__tablename__
-            for m in ta_models.__dict__
-            if hasattr(t := getattr(ta_models, m), '__tablename__')
+        tables_exp = set(core_models.Base.metadata.tables)
+        user_tables_exp = {
+            'custom_role',
+            'elsabio_user',
+            'external_identity',
+            'invitation',
+            'role',
+            'user_custom_role_link',
+            'web_login',
         }
 
         # Tables with default records.
         queries = {
             # core
+            'Role': select(func.count()).select_from(core_models.Role),
             'Currency': select(func.count()).select_from(core_models.Currency),
             'Unit': select(func.count()).select_from(core_models.Unit),
             'SerieType': select(func.count()).select_from(core_models.SerieType),
@@ -82,18 +85,10 @@ class TestInit:
 
                 assert count > 0, f'{table} : Default records not created!'
 
-        # Not all expected tables have been created.
-        diff_in_tables_exp_not_in_tables = tables_exp.difference(tables)
-        print(f'{diff_in_tables_exp_not_in_tables=}')
+        missing_user_tables = user_tables_exp - tables
 
-        assert not diff_in_tables_exp_not_in_tables, 'diff_in_tables_exp_not_in_tables'
-
-        # All other tables than the expected ones should belong to streamlit_passwordless.
-        diff_in_tables_not_in_tables_exp = tables.difference(tables_exp)
-        print(f'{diff_in_tables_not_in_tables_exp=}')
-
-        for table in diff_in_tables_not_in_tables_exp:
-            assert table.startswith('stp_'), f'{table=} is not a streamlit_passwordless table!'
+        assert tables == tables_exp, 'tables is not the tables of the metadata'
+        assert not missing_user_tables, f'missing_user_tables is not empty: {missing_user_tables}'
 
         # Clean up - None
         # ===========================================================
@@ -119,6 +114,43 @@ class TestInit:
         assert result.short_msg == 'Error initializing database!', 'result.short_msg is incorrect!'
         assert 'Error initializing database!' in result.long_msg, 'result.long_msg is incorrect!'
         assert result.code == 'sqlalchemy.exc.IntegrityError', 'result.code is incorrect!'
+
+        # Clean up - None
+        # ===========================================================
+
+    def test_the_default_roles_are_found_by_name(self, tmp_path: Path) -> None:
+        r"""Test that the init creates the default roles with their names and ranks."""
+
+        # Setup
+        # ===========================================================
+        url = f'sqlite:///{tmp_path / "ElSabio.db"}'
+        session_factory = create_session_factory(url=url, create_database=True)
+        ranks_exp = {
+            RoleName.PENDING: 0,
+            RoleName.VIEWER: 1,
+            RoleName.USER: 2,
+            RoleName.SUPERUSER: 3,
+            RoleName.ADMIN: 4,
+        }
+
+        # Exercise
+        # ===========================================================
+        with session_factory() as session:
+            init(session=session)
+
+        # Verify
+        # ===========================================================
+        with session_factory() as session:
+            ranks = {
+                name: session.scalars(
+                    select(core_models.Role.rank).where(core_models.Role.name == name)
+                ).one()
+                for name in RoleName
+            }
+            nr_roles = session.scalars(select(func.count()).select_from(core_models.Role)).one()
+
+        assert ranks == ranks_exp, 'ranks is incorrect'
+        assert nr_roles == len(ranks_exp), 'nr_roles is not the number of default roles'
 
         # Clean up - None
         # ===========================================================

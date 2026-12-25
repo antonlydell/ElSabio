@@ -9,7 +9,6 @@ r"""Sidebar components."""
 import streamlit as st
 
 # Local
-from elsabio.app.components.buttons import sign_out_button
 from elsabio.app.components.text import user_info_text
 from elsabio.models import User
 
@@ -23,7 +22,7 @@ def sidebar(is_authenticated: bool, user: User | None = None) -> None:
         True if the `user` is authenticated and False otherwise.
 
     user : elsabio.models.User or None, default None
-        The user accessing the application. If None the user is not signed in yet.
+        The user accessing the application. If None the user is not logged in yet.
     """
 
     if not is_authenticated or user is None:
@@ -31,5 +30,3 @@ def sidebar(is_authenticated: bool, user: User | None = None) -> None:
 
     with st.sidebar:
         user_info_text(user=user)
-        st.divider()
-        sign_out_button(user=user)

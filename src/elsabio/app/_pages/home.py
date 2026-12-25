@@ -9,8 +9,8 @@ r"""The entry point of the home page."""
 import streamlit as st
 
 # Local
-from elsabio.app._pages import Pages
-from elsabio.app.auth import authorized
+from elsabio.app._pages import VIEW, Pages, page_resource
+from elsabio.app.authorization import authorized
 from elsabio.app.info import (
     APP_HOME_PAGE_URL,
     APP_ISSUES_PAGE_URL,
@@ -24,7 +24,7 @@ The Simple Electricity Meter Data Analysis Platform
 """
 
 
-@authorized(redirect=Pages.SIGN_IN)
+@authorized(action=VIEW, resource=page_resource(Pages.HOME), redirect=Pages.SIGN_IN)
 def home_page() -> None:
     r"""Run the home page of the ElSabio web app."""
 

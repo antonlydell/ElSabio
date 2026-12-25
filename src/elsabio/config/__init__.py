@@ -7,7 +7,6 @@ r"""The configuration of ElSabio."""
 
 from elsabio.config.config import ConfigManager, load_config
 from elsabio.config.core import (
-    BITWARDEN_PASSWORDLESS_API_URL,
     CONFIG_DIR,
     CONFIG_FILE_ENV_VAR,
     CONFIG_FILE_PATH,
@@ -16,7 +15,6 @@ from elsabio.config.core import (
     PROG_NAME,
     SECRETS_FILE_ENV_VAR,
     BaseConfigModel,
-    BitwardenPasswordlessConfig,
     DatabaseConfig,
     ImportMethod,
     Language,
@@ -47,7 +45,6 @@ __all__ = [
     'ConfigManager',
     'load_config',
     # core
-    'BITWARDEN_PASSWORDLESS_API_URL',
     'CONFIG_DIR',
     'CONFIG_FILE_ENV_VAR',
     'CONFIG_FILE_PATH',
@@ -56,7 +53,6 @@ __all__ = [
     'PROG_NAME',
     'SECRETS_FILE_ENV_VAR',
     'BaseConfigModel',
-    'BitwardenPasswordlessConfig',
     'DatabaseConfig',
     'ImportMethod',
     'Language',

@@ -6,7 +6,7 @@
 r"""Wiring tests for the page `app._pages.tariff_analyzer.tariff_design`.
 
 The page is reached the way a user reaches it: the app is started from its router and the page
-is selected in the navigation. A page that is not part of the navigation of the signed in user
+is selected in the navigation. A page that is not part of the navigation of the logged-in user
 cannot be selected, and the router then falls back to its default page, Sign in.
 
 The one exception is :class:`TestTariffDesignPageGuard`, which runs the page from a router that
@@ -20,24 +20,25 @@ from pathlib import Path
 # Third party
 import pandas as pd
 import pytest
-import streamlit_passwordless as stp
 from streamlit.testing.v1 import AppTest
 from streamlit.testing.v1.element_tree import Selectbox
 
 # Local
 from elsabio.app import APP_PATH
 from elsabio.app._pages import Pages
+from elsabio.app.authentication import SK_USER
 from elsabio.app.components import query_param_key
-from elsabio.app.controllers.sign_in import SIGN_IN_KEY
 from elsabio.app.state import QueryParam
 from elsabio.app.views.tariff_analyzer.tariff_design import (
     NO_TARIFFS_DEFINED,
     TARIFF_NOT_FOUND,
     TariffDesignTab,
 )
+from elsabio.models import User
 from elsabio.models.tariff_analyzer import TariffDataFrameModel
 from tests.config import APP_TEST_TIMEOUT, BUSINESS_TIMEZONE
 from tests.test_app.apptest import address_value, column_timezone, switch_tab
+from tests.test_app.helpers import landed_on_sign_in
 
 TITLE = 'Tariff Design'
 
@@ -77,16 +78,16 @@ def page_always_included_in_router(tmp_path: Path) -> AppTest:
     return AppTest.from_file(str(router_path), default_timeout=APP_TEST_TIMEOUT)
 
 
-def open_tariff_design_page(at: AppTest, user: stp.User, **query_params: str) -> AppTest:
-    r"""Sign in `user` and open the Tariff Design page from the navigation of the app.
+def open_tariff_design_page(at: AppTest, user: User, **query_params: str) -> AppTest:
+    r"""Log in `user` and open the Tariff Design page from the navigation of the app.
 
     Parameters
     ----------
     at : streamlit.testing.v1.AppTest
         The app test of the web app.
 
-    user : streamlit_passwordless.User
-        The user to sign in.
+    user : elsabio.models.User
+        The user to log in.
 
     **query_params : str
         The query parameters of the address of the page.
@@ -97,7 +98,7 @@ def open_tariff_design_page(at: AppTest, user: stp.User, **query_params: str) ->
         `at` after the page has been run.
     """
 
-    at.session_state[stp.SK_USER] = user
+    at.session_state[SK_USER] = user
     at.query_params.update(query_params)
 
     return at.switch_page(Pages.TARIFF_DESIGN).run()
@@ -113,12 +114,6 @@ def info_text(at: AppTest) -> str:
     r"""Get the text of all info messages that were rendered."""
 
     return ' '.join(i.value for i in at.info)
-
-
-def landed_on_sign_in(at: AppTest) -> bool:
-    r"""Check if the signed in user landed on the Sign in page."""
-
-    return any(c.key == SIGN_IN_KEY for c in at.container)
 
 
 def tariff_selector(at: AppTest) -> Selectbox[str]:
@@ -175,14 +170,14 @@ class TestTariffDesignPageAccess:
         # Clean up - None
         # ===========================================================
 
-    @pytest.mark.parametrize('fixture_name', ['user', 'viewer'])
-    def test_a_user_and_a_viewer_land_on_sign_in(
+    @pytest.mark.parametrize('fixture_name', ['user', 'viewer', 'pending'])
+    def test_a_role_below_superuser_lands_on_sign_in(
         self,
         app: AppTest,
         fixture_name: str,
         request: pytest.FixtureRequest,
     ) -> None:
-        r"""Test that a User and a Viewer who open the address of the page land on Sign in."""
+        r"""Test that a lower role that opens the address of the page lands on Sign in."""
 
         # Setup - None
         # ===========================================================
@@ -208,19 +203,19 @@ class TestTariffDesignPageAccess:
 class TestTariffDesignPageGuard:
     r"""Tests of the guard of the Tariff Design page itself, without the gate of the router."""
 
-    @pytest.mark.parametrize('fixture_name', ['user', 'viewer'])
-    def test_a_user_and_a_viewer_are_redirected_to_sign_in(
+    @pytest.mark.parametrize('fixture_name', ['user', 'viewer', 'pending'])
+    def test_a_role_below_superuser_is_redirected_to_sign_in(
         self,
         page_always_included_in_router: AppTest,
         fixture_name: str,
         request: pytest.FixtureRequest,
     ) -> None:
-        r"""Test that the page redirects a User and a Viewer to Sign in."""
+        r"""Test that the page redirects a lower role than Superuser to Sign in."""
 
         # Setup
         # ===========================================================
         at = page_always_included_in_router
-        at.session_state[stp.SK_USER] = request.getfixturevalue(fixture_name)
+        at.session_state[SK_USER] = request.getfixturevalue(fixture_name)
 
         # Exercise
         # ===========================================================
@@ -239,14 +234,14 @@ class TestTariffDesignPageGuard:
         # ===========================================================
 
     def test_a_superuser_gets_the_page(
-        self, page_always_included_in_router: AppTest, superuser: stp.User
+        self, page_always_included_in_router: AppTest, superuser: User
     ) -> None:
         r"""Test that the page lets a Superuser through."""
 
         # Setup
         # ===========================================================
         at = page_always_included_in_router
-        at.session_state[stp.SK_USER] = superuser
+        at.session_state[SK_USER] = superuser
 
         # Exercise
         # ===========================================================
@@ -268,7 +263,7 @@ class TestTariffDesignPageGuard:
 class TestTariffDesignPageWithoutTariffs:
     r"""Tests of the Tariff Design page when no tariffs are defined."""
 
-    def test_the_missing_tariffs_are_explained(self, app: AppTest, superuser: stp.User) -> None:
+    def test_the_missing_tariffs_are_explained(self, app: AppTest, superuser: User) -> None:
         r"""Test that the page explains that there are no tariffs to work with."""
 
         # Setup - None
@@ -295,7 +290,7 @@ class TestTariffList:
     r"""Tests for the list of the tariffs of the Tariff Design page."""
 
     def test_last_edited_at_col_is_shown_in_the_business_timezone(
-        self, app: AppTest, superuser: stp.User
+        self, app: AppTest, superuser: User
     ) -> None:
         r"""Test that the last_edited_at column is rendered in the business timezone.
 
@@ -335,7 +330,7 @@ class TestTariffDesignPageSelection:
     r"""Tests for the selected tariff and the active tab carried in the address of the page."""
 
     def test_no_tariff_in_the_address_selects_the_first_tariff(
-        self, app: AppTest, superuser: stp.User
+        self, app: AppTest, superuser: User
     ) -> None:
         r"""Test that a plain visit selects the first tariff without a warning."""
 
@@ -360,7 +355,7 @@ class TestTariffDesignPageSelection:
         # Clean up - None
         # ===========================================================
 
-    def test_an_unknown_tariff_is_warned_about(self, app: AppTest, superuser: stp.User) -> None:
+    def test_an_unknown_tariff_is_warned_about(self, app: AppTest, superuser: User) -> None:
         r"""Test that an address that names no tariff warns and selects the first tariff."""
 
         # Setup - None
@@ -385,7 +380,7 @@ class TestTariffDesignPageSelection:
         # ===========================================================
 
     def test_the_tariff_and_tab_of_the_address_are_selected(
-        self, app: AppTest, superuser: stp.User
+        self, app: AppTest, superuser: User
     ) -> None:
         r"""Test that a bookmarked address opens with its tariff and tab selected."""
 
@@ -412,9 +407,7 @@ class TestTariffDesignPageSelection:
         # Clean up - None
         # ===========================================================
 
-    def test_changing_the_tariff_updates_the_address(
-        self, app: AppTest, superuser: stp.User
-    ) -> None:
+    def test_changing_the_tariff_updates_the_address(self, app: AppTest, superuser: User) -> None:
         r"""Test that selecting another tariff carries it in the address of the page."""
 
         # Setup
@@ -438,7 +431,7 @@ class TestTariffDesignPageSelection:
         # ===========================================================
 
     def test_switching_to_another_tab_updates_the_address(
-        self, app: AppTest, superuser: stp.User
+        self, app: AppTest, superuser: User
     ) -> None:
         r"""Test that switching to another tab opens it and carries it in the address."""
 
@@ -465,7 +458,7 @@ class TestTariffDesignPageSelection:
         # ===========================================================
 
     def test_switching_back_to_the_first_tab_updates_the_address(
-        self, app: AppTest, superuser: stp.User
+        self, app: AppTest, superuser: User
     ) -> None:
         r"""Test that switching back to the first tab carries it in the address."""
 
@@ -499,7 +492,7 @@ class TestTariffDesignPageSelection:
     def test_only_the_open_tab_is_rendered(
         self,
         app: AppTest,
-        superuser: stp.User,
+        superuser: User,
         query_params: dict[str, str],
         open_tab: TariffDesignTab,
         closed_tab: TariffDesignTab,

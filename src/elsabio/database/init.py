@@ -7,8 +7,8 @@ r"""Initialize a database with the default data."""
 
 # Local
 from elsabio.core import OperationResult
-from elsabio.database.core import Session, commit, create_default_roles
-from elsabio.database.models import add_default_core_models_to_session
+from elsabio.database.core import Session, commit
+from elsabio.database.models import add_default_core_models_to_session, create_default_roles
 from elsabio.database.models.tariff_analyzer import add_default_tariff_analyzer_models_to_session
 
 
@@ -26,7 +26,7 @@ def init(session: Session) -> OperationResult:
         The result of initializing the database.
     """
 
-    create_default_roles(session=session, commit=False)
+    create_default_roles(session=session)
     add_default_core_models_to_session(session=session)
     add_default_tariff_analyzer_models_to_session(session=session)
 

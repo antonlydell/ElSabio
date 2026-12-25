@@ -8,16 +8,19 @@ r"""The models of the core database tables."""
 # Local
 from .default import (
     add_default_core_models_to_session,
+    create_default_roles,
     default_currencies,
     default_serie_types,
     default_units,
 )
 from .models import (
     AuditColumnsMixin,
+    AuditColumnsMixinBase,
     Base,
     Currency,
     CustomRole,
-    Email,
+    ExternalIdentity,
+    Invitation,
     MoneyPrice,
     MoneyTotal,
     Ratio,
@@ -25,22 +28,27 @@ from .models import (
     SerieType,
     Unit,
     User,
-    UserSignIn,
+    UserCustomRoleLink,
+    WebLogin,
+    audit_columns_mixin_factory,
 )
 
 # The Public API
 __all__ = [
     # default
     'add_default_core_models_to_session',
+    'create_default_roles',
     'default_currencies',
     'default_serie_types',
     'default_units',
     # models
     'AuditColumnsMixin',
+    'AuditColumnsMixinBase',
     'Base',
     'Currency',
     'CustomRole',
-    'Email',
+    'ExternalIdentity',
+    'Invitation',
     'MoneyPrice',
     'MoneyTotal',
     'Ratio',
@@ -48,5 +56,7 @@ __all__ = [
     'SerieType',
     'Unit',
     'User',
-    'UserSignIn',
+    'UserCustomRoleLink',
+    'WebLogin',
+    'audit_columns_mixin_factory',
 ]
