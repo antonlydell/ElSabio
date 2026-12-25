@@ -6,6 +6,8 @@
 r"""The models of the core database tables."""
 
 # Local
+from elsabio.database.base import AuditColumnsMixin, Base, MoneyPrice, MoneyTotal, Ratio
+
 from .default import (
     add_default_core_models_to_session,
     create_default_roles,
@@ -14,27 +16,26 @@ from .default import (
     default_units,
 )
 from .models import (
-    AuditColumnsMixin,
-    AuditColumnsMixinBase,
-    Base,
     Currency,
     CustomRole,
     ExternalIdentity,
     Invitation,
-    MoneyPrice,
-    MoneyTotal,
-    Ratio,
     Role,
     SerieType,
     Unit,
     User,
     UserCustomRoleLink,
     WebLogin,
-    audit_columns_mixin_factory,
 )
 
 # The Public API
 __all__ = [
+    # base
+    'AuditColumnsMixin',
+    'Base',
+    'MoneyPrice',
+    'MoneyTotal',
+    'Ratio',
     # default
     'add_default_core_models_to_session',
     'create_default_roles',
@@ -42,21 +43,14 @@ __all__ = [
     'default_serie_types',
     'default_units',
     # models
-    'AuditColumnsMixin',
-    'AuditColumnsMixinBase',
-    'Base',
     'Currency',
     'CustomRole',
     'ExternalIdentity',
     'Invitation',
-    'MoneyPrice',
-    'MoneyTotal',
-    'Ratio',
     'Role',
     'SerieType',
     'Unit',
     'User',
     'UserCustomRoleLink',
     'WebLogin',
-    'audit_columns_mixin_factory',
 ]

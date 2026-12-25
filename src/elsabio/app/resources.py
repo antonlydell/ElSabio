@@ -18,7 +18,6 @@ from elsabio.app.components.icons import ICON_ERROR
 from elsabio.authorization import PolicyDecisionPoint, RankPolicy
 from elsabio.config import load_config
 from elsabio.database import SQLAlchemyError, create_session_factory
-from elsabio.database.models import Base
 from elsabio.log import setup_logging
 
 logger = logging.getLogger(__name__)
@@ -39,7 +38,6 @@ try:
         autoflush=cm.database.autoflush,
         expire_on_commit=cm.database.expire_on_commit,
         create_database=True,
-        base=Base,
         connect_args=cm.database.connect_args,
         **cm.database.engine_config,
     )

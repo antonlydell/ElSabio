@@ -18,15 +18,15 @@ from sqlalchemy import Engine, create_engine, event, update
 from sqlalchemy import make_url as make_url
 from sqlalchemy.engine.interfaces import DBAPIConnection
 from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.orm import DeclarativeBase, sessionmaker
 from sqlalchemy.orm import Session as Session
+from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import ConnectionPoolEntry
 from sqlalchemy.sql.elements import TextClause
 from sqlalchemy.sql.selectable import Select
 
 # Local
 from elsabio.core import OperationResult, has_required_columns
-from elsabio.database.models.core.models import Base
+from elsabio.database.base import Base
 from elsabio.models.core import DtypeMapping
 
 type SessionFactory = sessionmaker[Session]
@@ -73,7 +73,6 @@ def create_session_factory(
     autoflush: bool = False,
     expire_on_commit: bool = False,
     create_database: bool = True,
-    base: type[DeclarativeBase] | None = None,
     connect_args: dict[Any, Any] | None = None,
     **engine_config: Any,
 ) -> SessionFactory:
@@ -87,24 +86,17 @@ def create_session_factory(
         The SQLAlchemy database url.
 
     autoflush : bool, default False
-        Automatically flush pending changes within the session to the database
-        before executing new SQL statements.
+        True if the session writes its pending changes to the database before each query.
 
     expire_on_commit : bool, default False
-        If True make the connection between the models and the database expire after a
-        transaction within a session has been committed and if False make the database models
-        accessible after the commit.
+        True if the session loads the models again after a commit.
+        If False the models keep their values and are accessible after the commit.
 
     create_database : bool, default True
-        If True the database table schema will be created if it does not exist.
-
-    base : type[sqlalchemy.orm.DeclarativeBase] or None, default None
-        The declarative base class that contains the metadata of the tables to create
-        if `create_database` is True. If None :class:`elsabio.database.models.Base` is used.
+        True if the tables that do not exist should be created and False otherwise.
 
     connect_args : dict[Any, Any] or None, default None
-        Additional arguments sent to the database driver upon
-        connection that further customizes the connection.
+        Additional arguments for the database driver. None means no additional arguments.
 
     **engine_config : Any
         Additional keyword arguments passed to the :func:`sqlalchemy.create_engine` function.
@@ -121,8 +113,7 @@ def create_session_factory(
     )
 
     if create_database:
-        _base = Base if base is None else base
-        _base.metadata.create_all(bind=engine)
+        Base.metadata.create_all(bind=engine)
 
     return session_factory
 

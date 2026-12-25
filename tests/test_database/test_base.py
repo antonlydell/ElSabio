@@ -1,0 +1,99 @@
+# ElSabio
+# Copyright (C) 2025-present Anton Lydell
+# SPDX-License-Identifier: GPL-3.0-or-later
+# See the LICENSE file in the project root for details.
+
+r"""Unit tests for the module `database.base`."""
+
+# Standard library
+from datetime import datetime
+
+# Third party
+import pytest
+from sqlalchemy import select
+from sqlalchemy.exc import InvalidRequestError
+from sqlalchemy.orm import undefer_group
+
+# Local
+from elsabio.database import URL, SessionFactory
+from elsabio.database.models import Currency
+
+
+class TestAuditColumnsMixin:
+    r"""Tests of the audit columns of a table."""
+
+    @pytest.mark.raises
+    def test_access_to_a_column_that_is_not_loaded_raises(
+        self, initialized_sqlite_db: tuple[SessionFactory, URL]
+    ) -> None:
+        r"""Test that a default query does not load the audit columns."""
+
+        # Setup
+        # ===========================================================
+        session_factory, _ = initialized_sqlite_db
+
+        with session_factory() as session:
+            currency = session.scalars(select(Currency).where(Currency.iso_code == 'SEK')).one()
+
+            # Exercise
+            # ===========================================================
+            with pytest.raises(InvalidRequestError) as exc_info:
+                _ = currency.created_at
+
+        # Verify
+        # ===========================================================
+        assert 'created_at' in exc_info.exconly()
+
+        # Clean up - None
+        # ===========================================================
+
+    def test_the_group_loads_the_columns(
+        self, initialized_sqlite_db: tuple[SessionFactory, URL]
+    ) -> None:
+        r"""Test that a query with the deferred group `audit` loads the audit columns."""
+
+        # Setup
+        # ===========================================================
+        session_factory, _ = initialized_sqlite_db
+        query = select(Currency).where(Currency.iso_code == 'SEK').options(undefer_group('audit'))
+
+        # Exercise
+        # ===========================================================
+        with session_factory() as session:
+            currency = session.scalars(query).one()
+
+        # Verify
+        # ===========================================================
+        assert isinstance(currency.created_at, datetime), 'currency.created_at is not a datetime'
+        assert currency.updated_at is None, 'currency.updated_at is not None'
+
+        # Clean up - None
+        # ===========================================================
+
+    def test_an_update_sets_updated_at(
+        self, initialized_sqlite_db: tuple[SessionFactory, URL]
+    ) -> None:
+        r"""Test that an update of a row sets the timestamp of the update."""
+
+        # Setup
+        # ===========================================================
+        session_factory, _ = initialized_sqlite_db
+
+        # Exercise
+        # ===========================================================
+        with session_factory() as session:
+            currency = session.scalars(select(Currency).where(Currency.iso_code == 'SEK')).one()
+            currency.name = 'Swedish krona'
+            session.commit()
+
+        # Verify
+        # ===========================================================
+        query = select(Currency.updated_at).where(Currency.iso_code == 'SEK')
+
+        with session_factory() as session:
+            updated_at = session.scalars(query).one()
+
+        assert isinstance(updated_at, datetime)
+
+        # Clean up - None
+        # ===========================================================

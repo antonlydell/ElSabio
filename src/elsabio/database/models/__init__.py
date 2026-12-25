@@ -8,7 +8,6 @@ r"""The models of the database tables."""
 # Local
 from .core import (
     AuditColumnsMixin,
-    AuditColumnsMixinBase,
     Base,
     Currency,
     CustomRole,
@@ -20,7 +19,6 @@ from .core import (
     UserCustomRoleLink,
     WebLogin,
     add_default_core_models_to_session,
-    audit_columns_mixin_factory,
     create_default_roles,
 )
 
@@ -28,7 +26,6 @@ from .core import (
 __all__ = [
     # core
     'AuditColumnsMixin',
-    'AuditColumnsMixinBase',
     'Base',
     'Currency',
     'CustomRole',
@@ -40,6 +37,5 @@ __all__ = [
     'UserCustomRoleLink',
     'WebLogin',
     'add_default_core_models_to_session',
-    'audit_columns_mixin_factory',
     'create_default_roles',
 ]
