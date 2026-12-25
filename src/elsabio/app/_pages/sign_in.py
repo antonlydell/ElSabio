@@ -9,7 +9,7 @@ r"""The entry point of the sign in page."""
 import streamlit as st
 
 # Local
-from elsabio.app.authentication import authenticated
+from elsabio.app.authentication import get_current_user
 from elsabio.app.controllers.sign_in import controller
 from elsabio.app.info import (
     APP_HOME_PAGE_URL,
@@ -26,7 +26,7 @@ ABOUT = f"""Log in to ElSabio.
 def sign_in_page() -> None:
     r"""Run the sign in page of ElSabio."""
 
-    is_authenticated, _ = authenticated()
+    is_authenticated = get_current_user() is not None
 
     st.set_page_config(
         page_title='ElSabio - Sign in',

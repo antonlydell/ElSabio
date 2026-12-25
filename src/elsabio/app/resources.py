@@ -15,7 +15,7 @@ import streamlit as st
 from elsabio import exceptions
 from elsabio.app._pages import REQUIRED_ROLES, VIEW, page_resource
 from elsabio.app.components.icons import ICON_ERROR
-from elsabio.authorization import PolicyDecisionPoint, RankPolicy
+from elsabio.authorization import PolicyDecisionPoint, RankPolicy, rule_key
 from elsabio.config import load_config
 from elsabio.database import SQLAlchemyError, create_session_factory
 from elsabio.log import setup_logging
@@ -48,7 +48,7 @@ except SQLAlchemyError as e:
 
 pdp: PolicyDecisionPoint = RankPolicy(
     rules={
-        (resource.type, resource.id, VIEW.name): role
-        for resource, role in ((page_resource(page), role) for page, role in REQUIRED_ROLES.items())
+        rule_key(action=VIEW, resource=page_resource(page)): role
+        for page, role in REQUIRED_ROLES.items()
     }
 )

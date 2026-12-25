@@ -6,10 +6,12 @@
 r"""Wiring tests for the router, the sidebar and the pages that belong to no module."""
 
 # Standard library
+from typing import Any
 from uuid import uuid4
 
 # Third party
 import pytest
+import streamlit as st
 from streamlit.testing.v1 import AppTest
 
 # Local
@@ -27,9 +29,71 @@ def home_rendered(at: AppTest) -> bool:
     return HOME_SUBHEADER in {s.value for s in at.subheader}
 
 
+@pytest.fixture
+def navigation_titles(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    r"""The titles of the pages in the navigation, which is filled when the app is run.
+
+    AppTest does not give access to the navigation menu.
+    """
+
+    titles: list[str] = []
+    navigation = st.navigation
+
+    def record_titles(pages: list[Any], **kwargs: Any) -> Any:
+        r"""Record the titles of the pages and make the navigation."""
+
+        titles[:] = [page.title for page in pages]
+
+        return navigation(pages, **kwargs)
+
+    monkeypatch.setattr(st, 'navigation', record_titles)
+
+    return titles
+
+
 # =================================================================================================
 # Tests
 # =================================================================================================
+
+
+class TestNavigation:
+    r"""Tests of the pages that the router shows in the navigation."""
+
+    @pytest.mark.parametrize(
+        ('fixture_name', 'titles_exp'),
+        [
+            pytest.param('pending', ['Home', 'Sign in'], id='pending'),
+            pytest.param('viewer', ['Home', 'Sign in'], id='viewer'),
+            pytest.param('user', ['Home', 'Sign in'], id='user'),
+            pytest.param('superuser', ['Home', 'Tariff Design', 'Sign in'], id='superuser'),
+            pytest.param('admin', ['Home', 'Tariff Design', 'Sign in'], id='admin'),
+        ],
+    )
+    def test_a_role_sees_only_the_pages_that_it_can_view(
+        self,
+        app: AppTest,
+        navigation_titles: list[str],
+        fixture_name: str,
+        titles_exp: list[str],
+        request: pytest.FixtureRequest,
+    ) -> None:
+        r"""Test that Tariff Design is in the navigation of a Superuser and an Admin only."""
+
+        # Setup
+        # ===========================================================
+        app.session_state[SK_USER] = request.getfixturevalue(fixture_name)
+
+        # Exercise
+        # ===========================================================
+        at = app.run()
+
+        # Verify
+        # ===========================================================
+        assert not at.exception, f'at.exception is not empty: {at.exception}'
+        assert navigation_titles == titles_exp, 'navigation_titles is incorrect'
+
+        # Clean up - None
+        # ===========================================================
 
 
 class TestHomePage:

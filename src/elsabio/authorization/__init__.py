@@ -8,7 +8,7 @@ r"""The authorization of ElSabio in the shape of an AuthZEN access evaluation.""
 # Local
 from .core import decide, subject_from_user
 from .models import Action, Decision, Resource, Subject
-from .policy import PolicyDecisionPoint, RankPolicy, RuleKey
+from .policy import PolicyDecisionPoint, RankPolicy, RuleKey, rule_key
 
 # The Public API
 __all__ = [
@@ -24,4 +24,5 @@ __all__ = [
     'PolicyDecisionPoint',
     'RankPolicy',
     'RuleKey',
+    'rule_key',
 ]

@@ -48,7 +48,7 @@ def decide(
     resource: Resource,
     context: Mapping[str, Any] | None = None,
 ) -> Decision:
-    r"""Decide if a user can do an action on a resource.
+    r"""Decide if a user can perform an action on a resource.
 
     A request with no user is denied without a call to the decision point.
 

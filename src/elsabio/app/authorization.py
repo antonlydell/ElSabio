@@ -35,9 +35,8 @@ def evaluate(
     action: Action,
     resource: Resource,
     context: Mapping[str, Any] | None = None,
-    user: User | None = None,
 ) -> Decision:
-    r"""Decide if a user can do an action on a resource.
+    r"""Decide if the logged-in user can perform an action on a resource.
 
     Parameters
     ----------
@@ -51,9 +50,6 @@ def evaluate(
         The attributes of the request that do not belong to the user, the action
         or the resource. None means that the request has no such attributes.
 
-    user : elsabio.models.User or None, default None
-        The user that asks for access. If None the logged-in user is used.
-
     Returns
     -------
     elsabio.authorization.Decision
@@ -62,7 +58,7 @@ def evaluate(
 
     return decide(
         pdp,
-        user=get_current_user() if user is None else user,
+        user=get_current_user(),
         action=action,
         resource=resource,
         context=context,
@@ -104,7 +100,7 @@ def authorized[**P, R](
     context: Mapping[str, Any] | Callable[P, Mapping[str, Any]] | None = None,
     redirect: str | StreamlitPage | None = None,
 ) -> Callable[[Callable[P, R]], Callable[P, R | None]]:
-    r"""Run a function only if the logged-in user can do an action on a resource.
+    r"""Run a function only if the logged-in user can perform an action on a resource.
 
     Parameters
     ----------
@@ -168,7 +164,4 @@ def can_view(user: User | None, page: Pages) -> bool:
         True if the user can view the page and False otherwise.
     """
 
-    if user is None:
-        return False
-
-    return evaluate(action=VIEW, resource=page_resource(page), user=user).decision
+    return decide(pdp, user=user, action=VIEW, resource=page_resource(page)).decision

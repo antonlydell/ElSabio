@@ -17,6 +17,31 @@ from elsabio.models import Role
 type RuleKey = tuple[str, str, str]
 
 
+def rule_key(*, action: Action, resource: Resource) -> RuleKey:
+    r"""Make the key of the rule for an action on a resource.
+
+    Parameters
+    ----------
+    action : elsabio.authorization.Action
+        The action that the rule is for.
+
+    resource : elsabio.authorization.Resource
+        The resource that the rule is for.
+
+    Returns
+    -------
+    elsabio.authorization.RuleKey
+        The type of the resource, the ID of the resource and the name of the action.
+
+    Examples
+    --------
+    >>> rule_key(action=Action(name='view'), resource=Resource(type='page', id='home'))
+    ('page', 'home', 'view')
+    """
+
+    return resource.type, resource.id, action.name
+
+
 class PolicyDecisionPoint(Protocol):
     r"""The interface of a decision point."""
 
@@ -27,7 +52,7 @@ class PolicyDecisionPoint(Protocol):
         resource: Resource,
         context: Mapping[str, Any],
     ) -> Decision:
-        r"""Decide if a subject can do an action on a resource.
+        r"""Decide if a subject can perform an action on a resource.
 
         Parameters
         ----------
@@ -60,8 +85,7 @@ class RankPolicy:
     Parameters
     ----------
     rules : Mapping[elsabio.authorization.RuleKey, elsabio.models.Role]
-        The role that each request requires. The key is the type
-        of the resource, the ID of the resource and the name of the action.
+        The role that each request requires. Make a key with :func:`rule_key`.
     """
 
     def __init__(self, rules: Mapping[RuleKey, Role]) -> None:
@@ -96,7 +120,7 @@ class RankPolicy:
             The decision of the request.
         """
 
-        required_role = self._rules.get((resource.type, resource.id, action.name))
+        required_role = self._rules.get(rule_key(action=action, resource=resource))
         rank = subject.properties.get('rank')
 
         if required_role is None or rank is None:

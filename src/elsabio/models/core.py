@@ -287,22 +287,6 @@ class User(BaseModel):
     custom_roles: dict[str, CustomRole] = Field(default_factory=dict)
     disabled_at: datetime | None = None
 
-    def is_authorized(self, role: Role | None) -> bool:
-        r"""Check if the role of the user has at least the rank of a required role.
-
-        Parameters
-        ----------
-        role : elsabio.models.Role or None
-            The required role. If None each user is authorized.
-
-        Returns
-        -------
-        bool
-            True if the user is authorized and False otherwise.
-        """
-
-        return role is None or self.role.rank >= role.rank
-
 
 class BaseDataFrameModel(BaseModel):
     r"""The base model that all DataFrame models will inherit from.

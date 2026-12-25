@@ -10,7 +10,7 @@ import streamlit as st
 
 # Local
 from elsabio.app._pages import Pages
-from elsabio.app.authentication import authenticated
+from elsabio.app.authentication import get_current_user
 from elsabio.app.authorization import can_view
 from elsabio.app.components import sidebar
 
@@ -18,7 +18,7 @@ from elsabio.app.components import sidebar
 def main() -> None:
     r"""The page router of the ElSabio web app."""
 
-    is_authenticated, user = authenticated()
+    user = get_current_user()
 
     pages = [st.Page(page=Pages.HOME, title='Home', icon='🏡')]
 
@@ -26,9 +26,9 @@ def main() -> None:
         pages.append(st.Page(page=Pages.TARIFF_DESIGN, title='Tariff Design', icon='🧾'))
 
     pages.append(st.Page(page=Pages.SIGN_IN, title='Sign in', icon='🔑', default=True))
-    page = st.navigation(pages, position='top' if is_authenticated else 'hidden')
+    page = st.navigation(pages, position='top' if user is not None else 'hidden')
 
-    sidebar(is_authenticated=is_authenticated, user=user)
+    sidebar(user=user)
 
     page.run()
 

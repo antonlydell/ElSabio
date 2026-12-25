@@ -22,15 +22,13 @@ from elsabio.models.core import BaseModel
 class Subject(BaseModel):
     r"""The user that asks for access.
 
-    The pair of `type` and `id` is unique.
-
     Attributes
     ----------
     type : str
         The type of the subject.
 
     id : str
-        The ID of the subject.
+        The ID of the subject. Unique within its type.
 
     properties : Mapping[str, Any], default {}
         The attributes of the subject to base the decision on.
@@ -60,15 +58,13 @@ class Action(BaseModel):
 class Resource(BaseModel):
     r"""What the subject wants to access.
 
-    The pair of `type` and `id` is unique.
-
     Attributes
     ----------
     type : str
         The type of the resource.
 
     id : str
-        The ID of the resource.
+        The ID of the resource. Unique within its type.
 
     properties : Mapping[str, Any], default {}
         The attributes of the resource to base the decision on.

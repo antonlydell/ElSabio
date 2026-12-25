@@ -13,19 +13,16 @@ from elsabio.app.components.text import user_info_text
 from elsabio.models import User
 
 
-def sidebar(is_authenticated: bool, user: User | None = None) -> None:
+def sidebar(user: User | None) -> None:
     r"""Render the sidebar.
 
     Parameters
     ----------
-    is_authenticated : bool
-        True if the `user` is authenticated and False otherwise.
-
-    user : elsabio.models.User or None, default None
-        The user accessing the application. If None the user is not logged in yet.
+    user : elsabio.models.User or None
+        The logged-in user. If None no user is logged in and the sidebar is not rendered.
     """
 
-    if not is_authenticated or user is None:
+    if user is None:
         return
 
     with st.sidebar:
