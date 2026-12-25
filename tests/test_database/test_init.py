@@ -72,21 +72,18 @@ class TestInit:
 
         # Verify
         # ===========================================================
+        with session_factory() as session:
+            tables = set(session.scalars(get_tables_query))
+            counts = {table: session.scalars(query).one() for table, query in queries.items()}
+
+        missing_user_tables = user_tables_exp - tables
+        empty_tables = [table for table, count in counts.items() if count == 0]
+
         assert result.ok, 'result.ok is False!'
         assert result.short_msg == '', 'result.short_msg is incorrect!'
         assert result.long_msg == '', 'result.long_msg is incorrect!'
         assert result.code is None, 'result.code is not None!'
-
-        with session_factory() as session:
-            tables = set(session.scalars(get_tables_query))
-
-            for table, query in queries.items():
-                count = session.scalars(query).one()
-
-                assert count > 0, f'{table} : Default records not created!'
-
-        missing_user_tables = user_tables_exp - tables
-
+        assert not empty_tables, f'empty_tables is not empty: {empty_tables}'
         assert tables == tables_exp, 'tables is not the tables of the metadata'
         assert not missing_user_tables, f'missing_user_tables is not empty: {missing_user_tables}'
 

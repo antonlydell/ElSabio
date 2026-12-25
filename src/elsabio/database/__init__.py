@@ -21,7 +21,6 @@ from .core import (
     make_url,
 )
 from .init import init
-from .models import create_default_roles
 
 # The Public API
 __all__ = [
@@ -40,6 +39,5 @@ __all__ = [
     # init
     'init',
     # models
-    'create_default_roles',
     'models',
 ]

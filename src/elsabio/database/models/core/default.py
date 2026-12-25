@@ -127,28 +127,10 @@ default_serie_types = (
 )
 
 
-def create_default_roles(session: Session) -> tuple[Role, ...]:
-    r"""Add the default roles to the session.
-
-    Parameters
-    ----------
-    session : elsabio.db.Session
-        An active database session.
-
-    Returns
-    -------
-    roles : tuple[elsabio.database.models.Role, ...]
-        The default roles, ordered by rank. The roles are not committed.
-    """
-
-    roles = tuple(Role(**role.model_dump()) for role in DEFAULT_ROLES)
-    session.add_all(roles)
-
-    return roles
-
-
 def add_default_core_models_to_session(session: Session) -> None:
-    r"""Add the default core models to the database.
+    r"""Add the default core models to the session.
+
+    The models are not committed.
 
     Parameters
     ----------
@@ -156,6 +138,7 @@ def add_default_core_models_to_session(session: Session) -> None:
         An active database session.
     """
 
+    session.add_all(Role(**role.model_dump()) for role in DEFAULT_ROLES)
     session.add_all(Currency(**item) for item in default_currencies)
     session.add_all(Unit(**item) for item in default_units)
     session.add_all(SerieType(**item) for item in default_serie_types)

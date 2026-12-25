@@ -19,7 +19,6 @@ from .core import (
     UserCustomRoleLink,
     WebLogin,
     add_default_core_models_to_session,
-    create_default_roles,
 )
 
 # The Public API
@@ -37,5 +36,4 @@ __all__ = [
     'UserCustomRoleLink',
     'WebLogin',
     'add_default_core_models_to_session',
-    'create_default_roles',
 ]

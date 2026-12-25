@@ -10,7 +10,6 @@ from elsabio.database.base import AuditColumnsMixin, Base, MoneyPrice, MoneyTota
 
 from .default import (
     add_default_core_models_to_session,
-    create_default_roles,
     default_currencies,
     default_serie_types,
     default_units,
@@ -38,7 +37,6 @@ __all__ = [
     'Ratio',
     # default
     'add_default_core_models_to_session',
-    'create_default_roles',
     'default_currencies',
     'default_serie_types',
     'default_units',
