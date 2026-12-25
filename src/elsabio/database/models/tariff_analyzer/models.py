@@ -370,7 +370,7 @@ class FacilityContract(AuditColumnsMixin, Base):
     product: Mapped[Product] = relationship(back_populates='facility_contracts')
 
     __table_args__ = (
-        CheckConstraint(func.extract('day', date_id) == 1, name='ck_fc_date_id_first_of_month'),
+        CheckConstraint(func.extract('day', date_id) == 1, name='date_id_first_of_month'),
     )
 
 
@@ -651,9 +651,7 @@ class FacilityCustomerGroupLink(AuditColumnsMixin, Base):
     )
 
     __table_args__ = (
-        CheckConstraint(
-            func.extract('day', date_id) == 1, name='ck_fcg_link_date_id_first_of_month'
-        ),
+        CheckConstraint(func.extract('day', date_id) == 1, name='date_id_first_of_month'),
     )
 
 
@@ -1287,9 +1285,9 @@ class TariffComponent(AuditColumnsMixin, Base):
 
     __tablename__ = 'ta_tariff_component'
     __table_args__ = (
-        CheckConstraint('validity_start BETWEEN 1 AND 12', name='tc_validity_start_between_1_12'),
-        CheckConstraint('validity_end BETWEEN 1 AND 12', name='tc_validity_end_between_1_12'),
-        CheckConstraint('overshoot_limit > 0', name='tc_overshoot_limit_gt_0'),
+        CheckConstraint('validity_start BETWEEN 1 AND 12', name='validity_start_between_1_12'),
+        CheckConstraint('validity_end BETWEEN 1 AND 12', name='validity_end_between_1_12'),
+        CheckConstraint('overshoot_limit > 0', name='overshoot_limit_gt_0'),
     )
 
     tariff_component_id: Mapped[int] = mapped_column(Identity(), primary_key=True)

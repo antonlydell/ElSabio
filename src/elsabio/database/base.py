@@ -19,6 +19,16 @@ MoneyTotal = Numeric(20, 3)  # Currency in totals (milli-minor unit precision)
 MoneyPrice = Numeric(20, 6)  # Currency per unit (e.g., per SEK/kWh)
 Ratio = Numeric(9, 6)  # Ratios like reactive power / active power
 
+# A migration can only change a constraint that has a known name.
+# A check constraint must have a name, which the convention extends with the table name.
+NAMING_CONVENTION = {
+    'pk': '%(table_name)s_pk',
+    'fk': '%(table_name)s_%(column_0_N_name)s_fk',
+    'uq': '%(table_name)s_%(column_0_N_name)s_uq',
+    'ck': '%(table_name)s_%(constraint_name)s_ck',
+    'ix': '%(table_name)s_%(column_0_N_name)s_ix',
+}
+
 
 class AuditColumnsMixin:
     r"""The audit columns of a table.
@@ -88,7 +98,7 @@ class Base(DeclarativeBase):
     columns__repr__: ClassVar[tuple[str, ...]] = ()
     indent_space__repr__: ClassVar[str] = ' ' * 4
 
-    metadata = MetaData()
+    metadata = MetaData(naming_convention=NAMING_CONVENTION)
     __mapper_args__ = {'eager_defaults': True}  # noqa: RUF012
 
     def __repr__(self) -> str:

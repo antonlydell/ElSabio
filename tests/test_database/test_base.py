@@ -10,13 +10,13 @@ from datetime import datetime
 
 # Third party
 import pytest
-from sqlalchemy import select
+from sqlalchemy import Constraint, select
 from sqlalchemy.exc import InvalidRequestError
 from sqlalchemy.orm import undefer_group
 
 # Local
 from elsabio.database import URL, SessionFactory
-from elsabio.database.models import Currency
+from elsabio.database.models import Base, Currency
 
 
 class TestAuditColumnsMixin:
@@ -94,6 +94,31 @@ class TestAuditColumnsMixin:
             updated_at = session.scalars(query).one()
 
         assert isinstance(updated_at, datetime)
+
+        # Clean up - None
+        # ===========================================================
+
+
+class TestNamingConvention:
+    r"""Tests of the names of the constraints and the indexes."""
+
+    def test_each_constraint_and_index_has_a_name(self) -> None:
+        r"""Test that a migration can find each constraint and index by its name."""
+
+        # Setup - None
+        # ===========================================================
+
+        # Exercise
+        # ===========================================================
+        unnamed = []
+        for table in Base.metadata.sorted_tables:
+            constraints = [c for c in table.constraints if isinstance(c, Constraint)]
+            unnamed += [f'{table.name}: {c!r}' for c in constraints if c.name is None]
+            unnamed += [f'{table.name}: {i!r}' for i in table.indexes if i.name is None]
+
+        # Verify
+        # ===========================================================
+        assert not unnamed
 
         # Clean up - None
         # ===========================================================

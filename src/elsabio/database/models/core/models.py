@@ -545,7 +545,7 @@ class WebLogin(Base):
                 and_(success == true(), error_code.is_(None)),
                 and_(success == false(), error_code.is_not(None)),
             ),
-            name='ck_web_login_success_error_code',
+            name='success_error_code',
         ),
     )
 
