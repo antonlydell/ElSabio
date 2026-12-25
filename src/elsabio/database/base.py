@@ -22,7 +22,8 @@ MoneyTotal = Numeric(20, 3)  # Currency in totals (milli-minor unit precision)
 MoneyPrice = Numeric(20, 6)  # Currency per unit (e.g., per SEK/kWh)
 Ratio = Numeric(9, 6)  # Ratios like reactive power / active power
 
-# The `info` of a column with a value that must not reach a log, such as a secret.
+# The `info` of a column with a value that must not reach a log,
+# such as a secret or personal data.
 SENSITIVE = {'sensitive': True}
 
 # A migration can only change a constraint that has a known name.

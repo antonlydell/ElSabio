@@ -280,6 +280,24 @@ class TestUser:
         # Clean up - None
         # ===========================================================
 
+    def test_the_repr_does_not_show_the_displayname(self) -> None:
+        r"""Test that the name of a user cannot reach a log through the repr."""
+
+        # Setup
+        # ===========================================================
+        user = User(user_id=USER_ID, displayname='Ada Lovelace')
+
+        # Exercise
+        # ===========================================================
+        output = repr(user)
+
+        # Verify
+        # ===========================================================
+        assert 'Ada Lovelace' not in output
+
+        # Clean up - None
+        # ===========================================================
+
 
 class TestExternalIdentity:
     r"""Tests of the table `external_identity`."""
@@ -322,6 +340,29 @@ class TestExternalIdentity:
         # Verify
         # ===========================================================
         assert 'UNIQUE constraint failed' in exc_info.exconly()
+
+        # Clean up - None
+        # ===========================================================
+
+    def test_the_repr_does_not_show_personal_data(self) -> None:
+        r"""Test that the personal data of an identity cannot reach a log through the repr."""
+
+        # Setup
+        # ===========================================================
+        identity = make_external_identity()
+        identity.preferred_username = 'ada_username'
+        identity.email = 'ada@example.com'
+        identity.name = 'Ada Lovelace'
+
+        # Exercise
+        # ===========================================================
+        output = repr(identity)
+
+        # Verify
+        # ===========================================================
+        assert 'ada_username' not in output, 'output contains preferred_username'
+        assert 'ada@example.com' not in output, 'output contains email'
+        assert 'Ada Lovelace' not in output, 'output contains name'
 
         # Clean up - None
         # ===========================================================

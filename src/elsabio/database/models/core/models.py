@@ -173,7 +173,7 @@ class User(AuditColumnsMixin, Base):
 
     user_id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     user_type: Mapped[str] = mapped_column(String(32), server_default=UserType.HUMAN.value)
-    displayname: Mapped[str | None] = mapped_column(String(150))
+    displayname: Mapped[str | None] = mapped_column(String(150), info=SENSITIVE)
     role_id: Mapped[int] = mapped_column(ForeignKey(Role.role_id))
     disabled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
@@ -281,9 +281,9 @@ class ExternalIdentity(AuditColumnsMixin, Base):
     issuer: Mapped[str] = mapped_column(String(255))
     subject: Mapped[str] = mapped_column(String(255))
     provider_name: Mapped[str] = mapped_column(String(150))
-    preferred_username: Mapped[str | None] = mapped_column(String(320))
-    email: Mapped[str | None] = mapped_column(String(320))
-    name: Mapped[str | None] = mapped_column(String(150))
+    preferred_username: Mapped[str | None] = mapped_column(String(320), info=SENSITIVE)
+    email: Mapped[str | None] = mapped_column(String(320), info=SENSITIVE)
+    name: Mapped[str | None] = mapped_column(String(150), info=SENSITIVE)
     last_logged_in_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
     user: Mapped[User] = relationship(back_populates='external_identities')
