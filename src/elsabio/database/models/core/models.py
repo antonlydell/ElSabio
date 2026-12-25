@@ -7,7 +7,6 @@ r"""The core database tables."""
 
 # Standard library
 from datetime import datetime
-from typing import ClassVar
 from uuid import UUID, uuid4
 
 # Third party
@@ -33,7 +32,7 @@ from sqlalchemy.orm import (
 from sqlalchemy.sql.expression import false, true
 
 # Local
-from elsabio.database.base import AuditColumnsMixin, Base
+from elsabio.database.base import SENSITIVE, AuditColumnsMixin, Base
 from elsabio.models import UserType
 
 
@@ -68,17 +67,6 @@ class Role(AuditColumnsMixin, Base):
     created_by : uuid.UUID or None
         The ID of the user that created the role.
     """
-
-    columns__repr__: ClassVar[tuple[str, ...]] = (
-        'role_id',
-        'name',
-        'rank',
-        'description',
-        'updated_at',
-        'updated_by',
-        'created_at',
-        'created_by',
-    )
 
     __tablename__ = 'role'
 
@@ -120,17 +108,6 @@ class CustomRole(AuditColumnsMixin, Base):
     created_by : uuid.UUID or None
         The ID of the user that created the custom role.
     """
-
-    columns__repr__: ClassVar[tuple[str, ...]] = (
-        'custom_role_id',
-        'name',
-        'rank',
-        'description',
-        'updated_at',
-        'updated_by',
-        'created_at',
-        'created_by',
-    )
 
     __tablename__ = 'custom_role'
 
@@ -192,18 +169,6 @@ class User(AuditColumnsMixin, Base):
     word in PostgreSQL and SQL Server.
     """
 
-    columns__repr__: ClassVar[tuple[str, ...]] = (
-        'user_id',
-        'user_type',
-        'displayname',
-        'role_id',
-        'disabled_at',
-        'updated_at',
-        'updated_by',
-        'created_at',
-        'created_by',
-    )
-
     __tablename__ = 'elsabio_user'
 
     user_id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
@@ -239,8 +204,6 @@ class UserCustomRoleLink(Base):
     custom_role_id : int
         The ID of the custom role. Part of the primary key of the table.
     """
-
-    columns__repr__: ClassVar[tuple[str, ...]] = ('user_id', 'custom_role_id')
 
     __tablename__ = 'user_custom_role_link'
 
@@ -310,22 +273,6 @@ class ExternalIdentity(AuditColumnsMixin, Base):
     user : elsabio.database.models.User
         The user that the identity belongs to.
     """
-
-    columns__repr__: ClassVar[tuple[str, ...]] = (
-        'external_identity_id',
-        'user_id',
-        'issuer',
-        'subject',
-        'provider_name',
-        'preferred_username',
-        'email',
-        'name',
-        'last_logged_in_at',
-        'updated_at',
-        'updated_by',
-        'created_at',
-        'created_by',
-    )
 
     __tablename__ = 'external_identity'
 
@@ -400,25 +347,11 @@ class Invitation(AuditColumnsMixin, Base):
         The external identity that used the invitation.
     """
 
-    # The hash of the token is left out to keep it out of the logs.
-    columns__repr__: ClassVar[tuple[str, ...]] = (
-        'invitation_id',
-        'user_id',
-        'token_hash_algorithm',
-        'expires_at',
-        'used_at',
-        'external_identity_id',
-        'updated_at',
-        'updated_by',
-        'created_at',
-        'created_by',
-    )
-
     __tablename__ = 'invitation'
 
     invitation_id: Mapped[int] = mapped_column(Identity(), primary_key=True)
     user_id: Mapped[UUID] = mapped_column(ForeignKey(User.user_id))
-    token_hash: Mapped[str] = mapped_column(String(128), unique=True)
+    token_hash: Mapped[str] = mapped_column(String(128), unique=True, info=SENSITIVE)
     token_hash_algorithm: Mapped[str] = mapped_column(String(32))
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -494,21 +427,6 @@ class WebLogin(Base):
     external_identity : elsabio.database.models.ExternalIdentity or None
         The external identity of the login.
     """
-
-    columns__repr__: ClassVar[tuple[str, ...]] = (
-        'web_login_id',
-        'user_id',
-        'external_identity_id',
-        'issuer',
-        'subject',
-        'provider_name',
-        'logged_in_at',
-        'success',
-        'error_code',
-        'reason',
-        'user_agent',
-        'device',
-    )
 
     __tablename__ = 'web_login'
 
@@ -609,22 +527,6 @@ class Currency(AuditColumnsMixin, Base):
         The ID of the user that created the currency.
     """
 
-    columns__repr__: ClassVar[tuple[str, ...]] = (
-        'currency_id',
-        'iso_code',
-        'name',
-        'minor_unit_name',
-        'minor_per_major',
-        'display_decimals',
-        'symbol',
-        'symbol_minor_unit',
-        'description',
-        'updated_at',
-        'updated_by',
-        'created_at',
-        'created_by',
-    )
-
     __tablename__ = 'currency'
 
     currency_id: Mapped[int] = mapped_column(Identity(), primary_key=True)
@@ -669,17 +571,6 @@ class Unit(AuditColumnsMixin, Base):
         The ID of the user that created the unit.
     """
 
-    columns__repr__: ClassVar[tuple[str, ...]] = (
-        'unit_id',
-        'code',
-        'display_name',
-        'description',
-        'updated_at',
-        'updated_by',
-        'created_at',
-        'created_by',
-    )
-
     __tablename__ = 'unit'
 
     unit_id: Mapped[int] = mapped_column(Identity(), primary_key=True)
@@ -722,18 +613,6 @@ class SerieType(AuditColumnsMixin, Base):
     created_by : uuid.UUID or None
         The ID of the user that created the serie type.
     """
-
-    columns__repr__: ClassVar[tuple[str, ...]] = (
-        'serie_type_id',
-        'code',
-        'name',
-        'external_id',
-        'description',
-        'updated_at',
-        'updated_by',
-        'created_at',
-        'created_by',
-    )
 
     __tablename__ = 'serie_type'
 

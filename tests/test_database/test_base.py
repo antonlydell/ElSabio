@@ -18,7 +18,7 @@ from sqlalchemy.schema import CreateTable
 
 # Local
 from elsabio.database import URL, SessionFactory
-from elsabio.database.models import Base, Currency
+from elsabio.database.models import Base, Currency, Unit
 
 
 class TestAuditColumnsMixin:
@@ -145,6 +145,105 @@ class TestAuditTimestampsInUtc:
         # Verify
         # ===========================================================
         assert f'updated_at={function_exp}' in sql
+
+        # Clean up - None
+        # ===========================================================
+
+
+class TestRepr:
+    r"""Tests of the string representation of a table model."""
+
+    def test_a_new_object_shows_its_columns_in_order(self) -> None:
+        r"""Test that an object that is not saved shows its values without the audit columns."""
+
+        # Setup
+        # ===========================================================
+        unit = Unit(code='kwh', display_name='kWh')
+
+        # Exercise
+        # ===========================================================
+        output = repr(unit)
+
+        # Verify
+        # ===========================================================
+        output_exp = """Unit(
+    unit_id=None,
+    code='kwh',
+    display_name='kWh',
+    description=None,
+)"""
+
+        assert output == output_exp
+
+        # Clean up - None
+        # ===========================================================
+
+    def test_a_query_leaves_out_the_audit_columns(
+        self, initialized_sqlite_db: tuple[SessionFactory, URL]
+    ) -> None:
+        r"""Test that the columns that a default query does not load are left out."""
+
+        # Setup
+        # ===========================================================
+        session_factory, _ = initialized_sqlite_db
+
+        # Exercise
+        # ===========================================================
+        with session_factory() as session:
+            output = repr(session.scalars(select(Currency).where(Currency.iso_code == 'SEK')).one())
+
+        # Verify
+        # ===========================================================
+        assert "iso_code='SEK'" in output, 'output does not contain iso_code'
+        assert 'created_at' not in output, 'output contains created_at'
+        assert 'updated_by' not in output, 'output contains updated_by'
+
+        # Clean up - None
+        # ===========================================================
+
+    def test_loaded_audit_columns_are_shown(
+        self, initialized_sqlite_db: tuple[SessionFactory, URL]
+    ) -> None:
+        r"""Test that the audit columns are part of the output when a query loads them."""
+
+        # Setup
+        # ===========================================================
+        session_factory, _ = initialized_sqlite_db
+        query = select(Currency).where(Currency.iso_code == 'SEK').options(undefer_group('audit'))
+
+        # Exercise
+        # ===========================================================
+        with session_factory() as session:
+            currency = session.scalars(query).one()
+            output = repr(currency)
+
+        # Verify
+        # ===========================================================
+        assert f'created_at={currency.created_at.isoformat()}' in output
+
+        # Clean up - None
+        # ===========================================================
+
+    def test_a_commit_expires_the_values(
+        self, initialized_sqlite_db: tuple[SessionFactory, URL]
+    ) -> None:
+        r"""Test that the output after a commit shows that the values are expired."""
+
+        # Setup
+        # ===========================================================
+        session_factory, _ = initialized_sqlite_db
+
+        # Exercise
+        # ===========================================================
+        with session_factory() as session:
+            currency = session.scalars(select(Currency).where(Currency.iso_code == 'SEK')).one()
+            session.commit()
+            output = repr(currency)
+
+        # Verify
+        # ===========================================================
+        assert 'iso_code=<expired>' in output, 'output does not show that iso_code is expired'
+        assert 'created_at' not in output, 'output contains created_at'
 
         # Clean up - None
         # ===========================================================

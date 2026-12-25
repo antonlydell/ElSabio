@@ -8,7 +8,6 @@ r"""The database tables of the Tariff Analyzer module."""
 # Standard library
 from datetime import date, datetime
 from decimal import Decimal
-from typing import ClassVar
 from uuid import UUID
 
 # Third party
@@ -70,17 +69,6 @@ class FacilityType(AuditColumnsMixin, Base):
         The ID of the user that created the facility type.
     """
 
-    columns__repr__: ClassVar[tuple[str, ...]] = (
-        'facility_type_id',
-        'code',
-        'name',
-        'description',
-        'updated_at',
-        'updated_by',
-        'created_at',
-        'created_by',
-    )
-
     __tablename__ = 'ta_facility_type'
 
     facility_type_id: Mapped[int] = mapped_column(Identity(), primary_key=True)
@@ -122,17 +110,6 @@ class CustomerType(AuditColumnsMixin, Base):
     created_by : uuid.UUID or None
         The ID of the user that created the customer type.
     """
-
-    columns__repr__: ClassVar[tuple[str, ...]] = (
-        'customer_type_id',
-        'code',
-        'name',
-        'description',
-        'updated_at',
-        'updated_by',
-        'created_at',
-        'created_by',
-    )
 
     __tablename__ = 'ta_customer_type'
 
@@ -177,17 +154,6 @@ class Product(AuditColumnsMixin, Base):
     created_by : uuid.UUID or None
         The ID of the user that created the product.
     """
-
-    columns__repr__: ClassVar[tuple[str, ...]] = (
-        'product_id',
-        'external_id',
-        'name',
-        'description',
-        'updated_at',
-        'updated_by',
-        'created_at',
-        'created_by',
-    )
 
     __tablename__ = 'ta_product'
 
@@ -238,19 +204,6 @@ class Facility(AuditColumnsMixin, Base):
     created_by : uuid.UUID or None
         The ID of the user that created the facility.
     """
-
-    columns__repr__: ClassVar[tuple[str, ...]] = (
-        'facility_id',
-        'ean',
-        'ean_prod',
-        'facility_type_id',
-        'name',
-        'description',
-        'updated_at',
-        'updated_by',
-        'created_at',
-        'created_by',
-    )
 
     __tablename__ = 'ta_facility'
 
@@ -331,21 +284,6 @@ class FacilityContract(AuditColumnsMixin, Base):
         The ID of the user that created the facility contract.
     """
 
-    columns__repr__: ClassVar[tuple[str, ...]] = (
-        'facility_id',
-        'date_id',
-        'fuse_size',
-        'subscribed_power',
-        'connection_power',
-        'account_nr',
-        'customer_type_id',
-        'product_id',
-        'updated_at',
-        'updated_by',
-        'created_at',
-        'created_by',
-    )
-
     __tablename__ = 'ta_facility_contract'
 
     facility_id: Mapped[int] = mapped_column(
@@ -416,17 +354,6 @@ class CustomerGroupMappingStrategy(AuditColumnsMixin, Base):
     created_by : uuid.UUID or None
         The ID of the user that created the customer group mapping strategy.
     """
-
-    columns__repr__: ClassVar[tuple[str, ...]] = (
-        'mapping_strategy_id',
-        'code',
-        'name',
-        'description',
-        'updated_at',
-        'updated_by',
-        'created_at',
-        'created_by',
-    )
 
     __tablename__ = 'ta_customer_group_mapping_strategy'
 
@@ -517,30 +444,6 @@ class CustomerGroup(AuditColumnsMixin, Base):
         The ID of the user that created the customer group.
     """
 
-    columns__repr__: ClassVar[tuple[str, ...]] = (
-        'customer_group_id',
-        'code',
-        'name',
-        'min_fuse_size',
-        'max_fuse_size',
-        'min_subscribed_power',
-        'max_subscribed_power',
-        'min_connection_power',
-        'max_connection_power',
-        'min_bound_included',
-        'max_bound_included',
-        'facility_type_id',
-        'customer_type_id',
-        'product_id',
-        'not_product_id',
-        'mapping_strategy_id',
-        'description',
-        'updated_at',
-        'updated_by',
-        'created_at',
-        'created_by',
-    )
-
     __tablename__ = 'ta_customer_group'
 
     customer_group_id: Mapped[int] = mapped_column(Identity(), primary_key=True)
@@ -619,16 +522,6 @@ class FacilityCustomerGroupLink(AuditColumnsMixin, Base):
     created_by : uuid.UUID or None
         The ID of the user that created the facility customer group link.
     """
-
-    columns__repr__: ClassVar[tuple[str, ...]] = (
-        'facility_id',
-        'date_id',
-        'customer_group_id',
-        'updated_at',
-        'updated_by',
-        'created_at',
-        'created_by',
-    )
 
     __tablename__ = 'ta_facility_customer_group_link'
 
@@ -711,21 +604,6 @@ class Tariff(AuditColumnsMixin, Base):
     created_by : uuid.UUID or None
         The ID of the user that created the tariff.
     """
-
-    columns__repr__: ClassVar[tuple[str, ...]] = (
-        'tariff_id',
-        'name',
-        'currency_id',
-        'validity_start',
-        'validity_end',
-        'high_load_period_start',
-        'high_load_period_end',
-        'description',
-        'updated_at',
-        'updated_by',
-        'created_at',
-        'created_by',
-    )
 
     __tablename__ = 'ta_tariff'
 
@@ -867,17 +745,6 @@ class TariffCostGroup(AuditColumnsMixin, Base):
         The ID of the user that created the tariff cost group.
     """
 
-    columns__repr__: ClassVar[tuple[str, ...]] = (
-        'tariff_cost_group_id',
-        'tariff_id',
-        'name',
-        'description',
-        'updated_at',
-        'updated_by',
-        'created_at',
-        'created_by',
-    )
-
     __tablename__ = 'ta_tariff_cost_group'
 
     tariff_cost_group_id: Mapped[int] = mapped_column(Identity(), primary_key=True)
@@ -952,17 +819,6 @@ class CalcStrategy(AuditColumnsMixin, Base):
         The ID of the user that created calculation strategy.
     """
 
-    columns__repr__: ClassVar[tuple[str, ...]] = (
-        'calc_strategy_id',
-        'code',
-        'name',
-        'description',
-        'updated_at',
-        'updated_by',
-        'created_at',
-        'created_by',
-    )
-
     __tablename__ = 'ta_calc_strategy'
 
     calc_strategy_id: Mapped[int] = mapped_column(Identity(), primary_key=True)
@@ -1008,17 +864,6 @@ class PeriodizeStrategy(AuditColumnsMixin, Base):
     created_by : uuid.UUID or None
         The ID of the user that created the periodization strategy.
     """
-
-    columns__repr__: ClassVar[tuple[str, ...]] = (
-        'periodize_strategy_id',
-        'code',
-        'name',
-        'description',
-        'updated_at',
-        'updated_by',
-        'created_at',
-        'created_by',
-    )
 
     __tablename__ = 'ta_periodization_strategy'
 
@@ -1086,22 +931,6 @@ class TariffComponentType(AuditColumnsMixin, Base):
     created_by : uuid.UUID or None
         The ID of the user that created the tariff component type.
     """
-
-    columns__repr__: ClassVar[tuple[str, ...]] = (
-        'tariff_component_type_id',
-        'name',
-        'unit_id',
-        'calc_strategy_id',
-        'periodize_strategy_id',
-        'serie_type_id',
-        'comparison_serie_type_id',
-        'is_revenue',
-        'description',
-        'updated_at',
-        'updated_by',
-        'created_at',
-        'created_by',
-    )
 
     __tablename__ = 'ta_tariff_component_type'
 
@@ -1181,15 +1010,6 @@ class TariffTariffComponentTypeLink(AuditColumnsMixin, Base):
         The ID of the user that created the tariff tariff component type link.
     """
 
-    columns__repr__: ClassVar[tuple[str, ...]] = (
-        'tariff_id',
-        'tariff_component_type_id',
-        'updated_at',
-        'updated_by',
-        'created_at',
-        'created_by',
-    )
-
     __tablename__ = 'ta_tariff_tariff_component_type_link'
 
     tariff_id: Mapped[int] = mapped_column(
@@ -1267,23 +1087,6 @@ class TariffComponent(AuditColumnsMixin, Base):
     created_by : uuid.UUID or None
         The ID of the user that created the tariff component.
     """
-
-    columns__repr__: ClassVar[tuple[str, ...]] = (
-        'tariff_component_id',
-        'tariff_component_type_id',
-        'tariff_cost_group_id',
-        'price',
-        'authority_fee',
-        'price_outside_validity',
-        'authority_fee_outside_validity',
-        'overshoot_limit',
-        'validity_start',
-        'validity_end',
-        'updated_at',
-        'updated_by',
-        'created_at',
-        'created_by',
-    )
 
     __tablename__ = 'ta_tariff_component'
     __table_args__ = (
@@ -1365,15 +1168,6 @@ class TariffCostGroupCustomerGroupLink(AuditColumnsMixin, Base):
     created_by : uuid.UUID or None
         The ID of the user that created the tariff cost group customer group link.
     """
-
-    columns__repr__: ClassVar[tuple[str, ...]] = (
-        'tariff_cost_group_id',
-        'customer_group_id',
-        'updated_at',
-        'updated_by',
-        'created_at',
-        'created_by',
-    )
 
     __tablename__ = 'ta_tariff_cost_group_customer_group_link'
 

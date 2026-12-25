@@ -22,6 +22,9 @@ MoneyTotal = Numeric(20, 3)  # Currency in totals (milli-minor unit precision)
 MoneyPrice = Numeric(20, 6)  # Currency per unit (e.g., per SEK/kWh)
 Ratio = Numeric(9, 6)  # Ratios like reactive power / active power
 
+# The `info` of a column with a value that must not reach a log, such as a secret.
+SENSITIVE = {'sensitive': True}
+
 # A migration can only change a constraint that has a known name.
 # A check constraint must have a name, which the convention extends with the table name.
 NAMING_CONVENTION = {
@@ -124,16 +127,20 @@ class Base(DeclarativeBase):
 
     Class Variables
     ---------------
-    columns__repr__ : ClassVar[tuple[str, ...]], default ()
-        The names of the columns that should be part of the `__repr__` method output.
-        Each model should define this variable. If columns are defined on :class:`Base`
-        they should not be part of `columns__repr__`.
-
     indent_space__repr__ : ClassVar[str], default ' ' * 4
         The indentation space used for each column in the `__repr__` method.
+
+    Notes
+    -----
+    The `__repr__` method shows the columns of the model in the order of the table.
+    It never loads a value from the database. A column that is not loaded is left out.
+    A column that a commit expired has the value `<expired>`. A column that has no value yet
+    in a new object has the value `None`, unless the column is deferred.
+
+    A column with `info=SENSITIVE` is always left out. The mark is on the column itself,
+    because a separate list of names is easy to forget when a column gets a new name.
     """
 
-    columns__repr__: ClassVar[tuple[str, ...]] = ()
     indent_space__repr__: ClassVar[str] = ' ' * 4
 
     metadata = MetaData(naming_convention=NAMING_CONVENTION)
@@ -146,20 +153,22 @@ class Base(DeclarativeBase):
         output = f'{self.__class__.__name__}(\n'
         state = inspect(self, raiseerr=True)
 
-        for col in self.columns__repr__:
-            if (lv := state.attrs[col].loaded_value) is NO_VALUE:
-                if state.transient or state.pending:
-                    value = 'None'
-                elif col in state.expired_attributes:
-                    value = '<expired>'
-                elif col in state.unloaded:
-                    value = '<deferred>'
-                else:
-                    value = '<unknown>'
-            else:
-                value = _column_to_str(lv)
+        for name, column in state.mapper.columns.items():
+            if column.info.get('sensitive', False):
+                continue
 
-            output += f'{indent}{col}={value},\n'
+            if (loaded_value := state.attrs[name].loaded_value) is not NO_VALUE:
+                value = _column_to_str(loaded_value)
+            elif state.mapper.column_attrs[name].deferred:
+                continue  # A commit also expires the deferred columns.
+            elif name in state.expired_attributes:
+                value = '<expired>'
+            elif state.transient or state.pending:
+                value = 'None'
+            else:
+                continue
+
+            output += f'{indent}{name}={value},\n'
 
         output += ')'
 
