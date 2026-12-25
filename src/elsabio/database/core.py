@@ -7,7 +7,6 @@ r"""The core database functionality."""
 
 # Standard library
 import logging
-import sqlite3
 from collections.abc import Mapping, Sequence
 from typing import Any, cast
 
@@ -42,6 +41,8 @@ def enable_sqlite_foreign_keys(
 ) -> None:
     r"""Enable the foreign key constraints when a new connection to a SQLite database is made.
 
+    An error is logged if the constraints are still disabled afterwards.
+
     Parameters
     ----------
     dbapi_connection : sqlalchemy.engine.interfaces.DBAPIConnection
@@ -49,6 +50,11 @@ def enable_sqlite_foreign_keys(
 
     connection_record : sqlalchemy.pool.ConnectionPoolEntry
         The record of the connection in the connection pool.
+
+    Notes
+    -----
+    SQLite gives no error when it ignores the pragma. It does so inside a transaction and
+    when it is compiled without foreign key support. The pragma is therefore read back.
     """
 
     if type(dbapi_connection).__module__ != 'sqlite3':
@@ -58,14 +64,17 @@ def enable_sqlite_foreign_keys(
 
     try:
         cursor.execute('PRAGMA foreign_keys=ON')
-    except sqlite3.Error:
-        logger.exception(
-            'Error enabling foreign keys for SQLite!\n'
-            'Is your version of SQLite < v3.6.19 or compiled with the SQLITE_OMIT_FOREIGN_KEY '
-            'or SQLITE_OMIT_TRIGGER symbols enabled?'
-        )
+        cursor.execute('PRAGMA foreign_keys')
+        row = cursor.fetchone()
+    finally:
+        cursor.close()
 
-    cursor.close()
+    if row != (1,):
+        logger.error(
+            'The foreign key constraints of the SQLite database are not enabled!\n'
+            'Is the connection argument "autocommit" False, or is SQLite compiled '
+            'without support for foreign keys?'
+        )
 
 
 def create_session_factory(
