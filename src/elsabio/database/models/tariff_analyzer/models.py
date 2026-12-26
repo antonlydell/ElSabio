@@ -278,6 +278,7 @@ class Facility(AuditColumnsMixin, Base):
 
 
 Index(f'{Facility.__tablename__}_ean_prod_ix', Facility.ean_prod)
+Index(f'{Facility.__tablename__}_facility_type_id_ix', Facility.facility_type_id)
 
 
 class FacilityContract(AuditColumnsMixin, Base):
