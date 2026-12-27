@@ -175,9 +175,6 @@ class TestDatabaseConfig:
         # ===========================================================
         exp_result = {
             'url': tuple(make_url('sqlite:///ElSabio.db')),
-            'autoflush': False,
-            'expire_on_commit': False,
-            'create_database': True,
             'connect_args': {},
             'engine_config': {},
         }
@@ -202,17 +199,11 @@ class TestDatabaseConfig:
         # Setup
         # ===========================================================
         url = 'postgresql+psycopg2://user:pw@myserver:5432/postgresdb'
-        autoflush = True
-        expire_on_commit = True
-        create_database = False
         connect_args = {'arg1': 1, 1: [1, 2, 3]}
         engine_config = {'echo': True}
 
         exp_result = {
             'url': tuple(make_url(url)),
-            'autoflush': autoflush,
-            'expire_on_commit': expire_on_commit,
-            'create_database': create_database,
             'connect_args': connect_args,
             'engine_config': engine_config,
         }
@@ -221,9 +212,6 @@ class TestDatabaseConfig:
         # ===========================================================
         result = DatabaseConfig(
             url=url,
-            autoflush=autoflush,
-            expire_on_commit=expire_on_commit,
-            create_database=create_database,
             connect_args=connect_args,
             engine_config=engine_config,
         )

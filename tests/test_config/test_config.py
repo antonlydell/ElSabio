@@ -344,6 +344,51 @@ class TestConfigManagerUnknownOption:
         # Clean up - None
         # ===========================================================
 
+    @pytest.mark.raises
+    def test_an_option_of_a_section_is_rejected(self) -> None:
+        r"""Test that a config with the removed option `autoflush` fails with a clear error."""
+
+        # Setup - None
+        # ===========================================================
+
+        # Exercise
+        # ===========================================================
+        with pytest.raises(exceptions.ConfigError) as exc_info:
+            ConfigManager(database={'autoflush': True})
+
+        # Verify
+        # ===========================================================
+        error_msg = exc_info.exconly()
+
+        assert 'DatabaseConfig\nautoflush' in error_msg, 'error_msg does not name the option'
+        assert 'Extra inputs are not permitted' in error_msg, 'error_msg does not give the reason'
+
+        # Clean up - None
+        # ===========================================================
+
+    @pytest.mark.raises
+    def test_an_option_from_an_env_var_is_rejected(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        r"""Test that an environment variable for an unknown option fails with a clear error."""
+
+        # Setup
+        # ===========================================================
+        monkeypatch.setenv('ELSABIO_DATABASE__INVALID', 'invalid')
+
+        # Exercise
+        # ===========================================================
+        with pytest.raises(exceptions.ConfigError) as exc_info:
+            ConfigManager()
+
+        # Verify
+        # ===========================================================
+        error_msg = exc_info.exconly()
+
+        assert 'DatabaseConfig\ninvalid' in error_msg, 'error_msg does not name the option'
+        assert 'Extra inputs are not permitted' in error_msg, 'error_msg does not give the reason'
+
+        # Clean up - None
+        # ===========================================================
+
 
 class TestLoadConfig:
     r"""Tests for the function `elsabio.config.load_config`."""

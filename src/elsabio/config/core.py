@@ -64,9 +64,12 @@ class PluginType(StrEnum):
 
 
 class BaseConfigModel(BaseModel):
-    r"""The base model that all configuration models inherit from."""
+    r"""The base model that all configuration models inherit from.
 
-    model_config = ConfigDict(frozen=True, arbitrary_types_allowed=True)
+    An option that the model does not know is rejected.
+    """
+
+    model_config = ConfigDict(frozen=True, arbitrary_types_allowed=True, extra='forbid')
 
     def __init__(self, **kwargs: Any) -> None:
         try:
@@ -75,7 +78,7 @@ class BaseConfigModel(BaseModel):
             raise exceptions.ConfigError(str(e)) from None
 
 
-class PluginConfig(BaseConfigModel):  # type: ignore [no-redef]
+class PluginConfig(BaseConfigModel):
     r"""The configuration of a plugin.
 
     Parameters
@@ -123,18 +126,6 @@ class DatabaseConfig(BaseConfigModel):
     url : str or sqlalchemy.URL, default 'sqlite:///ElSabio.db'
         The SQLAlchemy database url of the ElSabio database.
 
-    autoflush : bool, default False
-        Automatically flush pending changes within the session
-        to the database before executing new SQL statements.
-
-    expire_on_commit : bool, default False
-        If True make the connection between the models and the database expire
-        after a transaction within a session has been committed and if False make
-        the database models accessible after the commit.
-
-    create_database : bool, default True
-        If True the database table schema will be created if it does not exist.
-
     connect_args : dict[Any, Any], default dict()
         Additional arguments sent to the database driver upon
         connection that further customizes the connection.
@@ -143,12 +134,7 @@ class DatabaseConfig(BaseConfigModel):
         Additional keyword arguments passed to the :func:`sqlalchemy.create_engine` function.
     """
 
-    model_config = ConfigDict(frozen=True, arbitrary_types_allowed=True)
-
     url: str | URL = Field(default='sqlite:///ElSabio.db', validate_default=True)
-    autoflush: bool = False
-    expire_on_commit: bool = False
-    create_database: bool = True
     connect_args: dict[Any, Any] = Field(default_factory=dict)
     engine_config: dict[str, Any] = Field(default_factory=dict)
 

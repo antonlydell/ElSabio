@@ -1,6 +1,5 @@
 [database]
 url = ':db_url'
-create_database = true
 
 [tariff_analyzer]
 data_dir = ':ta_data_dir'

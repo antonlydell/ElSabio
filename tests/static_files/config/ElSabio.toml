@@ -1,8 +1,5 @@
 [database]
 url = ':db_url'
-autoflush = false
-expire_on_commit = true
-create_database = true
 
 [database.connect_args]
 timeout = 30

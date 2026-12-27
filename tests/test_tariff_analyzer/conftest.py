@@ -767,7 +767,7 @@ def config_data_import_method_file(
         .replace(':max_reactive_power_cons_data_path', str(max_reactive_power_cons_input_path))
     )
 
-    database_config = {'url': db_url, 'create_database': True}
+    database_config = {'url': db_url}
 
     tariff_analyzer = {
         'enabled': True,
@@ -846,7 +846,7 @@ def mocked_load_config_with_no_import_data(
     """
 
     engine = sqlite_db_with_2_facilities.kw['bind']
-    db_cfg = DatabaseConfig(url=str(engine.url), create_database=False)
+    db_cfg = DatabaseConfig(url=str(engine.url))
 
     cm = ConfigManager(
         database=db_cfg,

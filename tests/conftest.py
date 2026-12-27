@@ -102,9 +102,6 @@ def config_data(tmp_path: Path) -> tuple[str, dict[str, Any]]:
 
     database_config = {
         'url': tuple(make_url(db_url_str)),
-        'autoflush': False,
-        'expire_on_commit': True,
-        'create_database': True,
         'connect_args': {'timeout': 30},
         'engine_config': {'echo': True},
     }
