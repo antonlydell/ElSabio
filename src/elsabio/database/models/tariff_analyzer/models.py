@@ -6,7 +6,7 @@
 r"""The database tables of the Tariff Analyzer module."""
 
 # Standard library
-from datetime import date, datetime
+from datetime import date
 from decimal import Decimal
 from typing import ClassVar
 from uuid import UUID
@@ -256,9 +256,7 @@ class Facility(AuditColumnsMixin, Base):
     facility_id: Mapped[int] = mapped_column(Identity(), primary_key=True)
     ean: Mapped[int] = mapped_column(BigInteger(), unique=True)
     ean_prod: Mapped[int | None] = mapped_column(BigInteger())
-    facility_type_id: Mapped[int] = mapped_column(
-        ForeignKey(FacilityType.facility_type_id), server_default=text('0')
-    )
+    facility_type_id: Mapped[int] = mapped_column(ForeignKey(FacilityType.facility_type_id))
     name: Mapped[str | None]
     description: Mapped[str | None]
 
@@ -280,6 +278,7 @@ class Facility(AuditColumnsMixin, Base):
 
 
 Index(f'{Facility.__tablename__}_ean_prod_ix', Facility.ean_prod)
+Index(f'{Facility.__tablename__}_facility_type_id_ix', Facility.facility_type_id)
 
 
 class FacilityContract(AuditColumnsMixin, Base):
@@ -367,7 +366,7 @@ class FacilityContract(AuditColumnsMixin, Base):
 
     facility: Mapped[Facility] = relationship(back_populates='facility_contracts')
     customer_type: Mapped[CustomerType] = relationship(back_populates='facility_contracts')
-    product: Mapped[Product] = relationship(back_populates='facility_contracts')
+    product: Mapped[Product | None] = relationship(back_populates='facility_contracts')
 
     __table_args__ = (
         CheckConstraint(func.extract('day', date_id) == 1, name='ck_fc_date_id_first_of_month'),
@@ -574,7 +573,7 @@ class CustomerGroup(AuditColumnsMixin, Base):
         relationship(back_populates='customer_group', passive_deletes=True)
     )
     facility_type: Mapped[FacilityType] = relationship(back_populates='customer_groups')
-    product: Mapped[Product] = relationship(
+    product: Mapped[Product | None] = relationship(
         back_populates='customer_groups', foreign_keys=product_id
     )
     mapping_strategy: Mapped[CustomerGroupMappingStrategy] = relationship(
@@ -633,8 +632,7 @@ class FacilityCustomerGroupLink(AuditColumnsMixin, Base):
     facility_id: Mapped[int] = mapped_column(
         ForeignKey(Facility.facility_id, ondelete='CASCADE'), primary_key=True
     )
-    date_id: Mapped[datetime] = mapped_column(
-        Date,
+    date_id: Mapped[date] = mapped_column(
         primary_key=True,
         comment=(
             'The month the link is valid for represented as the first day of the '
@@ -1130,8 +1128,10 @@ class TariffComponentType(AuditColumnsMixin, Base):
     periodize_strategy: Mapped[PeriodizeStrategy] = relationship(
         back_populates='tariff_component_types'
     )
-    serie_type: Mapped[SerieType] = relationship(foreign_keys=serie_type_id)
-    comparison_serie_type: Mapped[SerieType] = relationship(foreign_keys=comparison_serie_type_id)
+    serie_type: Mapped[SerieType | None] = relationship(foreign_keys=serie_type_id)
+    comparison_serie_type: Mapped[SerieType | None] = relationship(
+        foreign_keys=comparison_serie_type_id
+    )
     tariff_components: Mapped[list['TariffComponent']] = relationship(
         back_populates='tariff_component_type'
     )
@@ -1200,8 +1200,8 @@ class TariffTariffComponentTypeLink(AuditColumnsMixin, Base):
         primary_key=True,
     )
 
-    tariff: Mapped[set[Tariff]] = relationship(back_populates='tariff_tariff_component_type_links')
-    tariff_component_type: Mapped[set[TariffComponentType]] = relationship(
+    tariff: Mapped[Tariff] = relationship(back_populates='tariff_tariff_component_type_links')
+    tariff_component_type: Mapped[TariffComponentType] = relationship(
         back_populates='tariff_tariff_component_type_links'
     )
 
@@ -1322,9 +1322,7 @@ class TariffComponent(AuditColumnsMixin, Base):
     tariff_component_type: Mapped[TariffComponentType] = relationship(
         back_populates='tariff_components'
     )
-    tariff_cost_group: Mapped[TariffCostGroup] = relationship(
-        back_populates='tariff_components', passive_deletes=True
-    )
+    tariff_cost_group: Mapped[TariffCostGroup] = relationship(back_populates='tariff_components')
 
 
 Index(
