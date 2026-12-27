@@ -81,6 +81,7 @@ def create_session_factory(
     *,
     url: str | URL,
     connect_args: dict[Any, Any] | None = None,
+    hide_parameters: bool = True,
     **engine_config: Any,
 ) -> SessionFactory:
     r"""Create the session factory, which can produce database sessions.
@@ -96,6 +97,10 @@ def create_session_factory(
     connect_args : dict[Any, Any] or None, default None
         Additional arguments for the database driver. None means no additional arguments.
 
+    hide_parameters : bool, default True
+        True if the values of the statement parameters should be hidden in the errors and
+        the logs of the engine. Set it to False to show the values when you look for a fault.
+
     **engine_config : Any
         Additional keyword arguments passed to the :func:`sqlalchemy.create_engine` function.
 
@@ -109,9 +114,21 @@ def create_session_factory(
     A session writes its pending changes to the database before each query, because the
     query would otherwise miss them without an error. The models keep their values after
     a commit. They can then be read after the session is closed.
+
+    The parameters are hidden by default because they can hold personal data and secrets.
+    An error still shows its reason and the SQL statement. The message of the database driver
+    is not changed, and some drivers put values in it.
+
+    Hidden parameters do not hide the rows that a query returns. The engine option
+    `echo='debug'` logs these rows and shows the data of the database.
     """
 
-    engine = create_engine(url=url, connect_args=connect_args or {}, **engine_config)
+    engine = create_engine(
+        url=url,
+        connect_args=connect_args or {},
+        hide_parameters=hide_parameters,
+        **engine_config,
+    )
 
     return sessionmaker(bind=engine, autoflush=True, expire_on_commit=False)
 

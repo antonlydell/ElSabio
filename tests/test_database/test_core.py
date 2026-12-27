@@ -5,9 +5,12 @@
 
 r"""Unit tests for the module `database.core`."""
 
+# Standard library
+from typing import Any
+
 # Third party
 import pytest
-from sqlalchemy import select
+from sqlalchemy import literal, select
 
 # Local
 from elsabio.database import URL, SessionFactory, commit, create_session_factory
@@ -62,6 +65,39 @@ class TestCreateSessionFactory:
         # Clean up - None
         # ===========================================================
 
+    @pytest.mark.parametrize(
+        ('engine_config', 'is_shown_exp'),
+        [
+            pytest.param({}, False, id='hidden by default'),
+            pytest.param({'hide_parameters': False}, True, id='shown when the default is replaced'),
+        ],
+    )
+    def test_echo_logs_the_values_of_a_statement_only_when_they_are_not_hidden(
+        self,
+        caplog: pytest.LogCaptureFixture,
+        engine_config: dict[str, Any],
+        is_shown_exp: bool,
+    ) -> None:
+        r"""Test that `echo=True` logs a statement and shows its values only on request."""
+
+        # Setup
+        # ===========================================================
+        value = 'S3CRET'
+        session_factory = create_session_factory(url='sqlite://', echo=True, **engine_config)
+
+        # Exercise
+        # ===========================================================
+        with session_factory() as session:
+            session.scalars(select(literal(value))).all()
+
+        # Verify
+        # ===========================================================
+        assert 'SELECT ?' in caplog.text, 'caplog.text does not have the statement'
+        assert (value in caplog.text) is is_shown_exp, f'caplog.text is incorrect: {caplog.text}'
+
+        # Clean up - None
+        # ===========================================================
+
 
 class TestCommit:
     r"""Tests of the function `commit`."""
@@ -93,6 +129,32 @@ class TestCommit:
         assert len(errors) == 1, f'errors is incorrect: {errors}'
         assert reason in errors[0].getMessage(), 'errors does not have the reason'
         assert errors[0].exc_info, 'errors[0].exc_info is empty'
+
+        # Clean up - None
+        # ===========================================================
+
+    def test_a_failed_commit_does_not_show_the_values_of_the_statement(
+        self, empty_sqlite_db: tuple[SessionFactory, URL], caplog: pytest.LogCaptureFixture
+    ) -> None:
+        r"""Test that the values of a failed statement are not in the result or in the log."""
+
+        # Setup
+        # ===========================================================
+        session_factory, _ = empty_sqlite_db
+        value = 'S3CRET'
+
+        # Exercise
+        # ===========================================================
+        with session_factory() as session:
+            session.add_all(Role(name=value, rank=rank) for rank in (1, 2))
+            result = commit(session=session)
+
+        # Verify
+        # ===========================================================
+        assert 'INSERT INTO role' in result.long_msg, 'result.long_msg does not have the statement'
+        assert value not in result.long_msg, 'result.long_msg has the value'
+        assert 'INSERT INTO role' in caplog.text, 'caplog.text does not have the statement'
+        assert value not in caplog.text, 'caplog.text has the value'
 
         # Clean up - None
         # ===========================================================
