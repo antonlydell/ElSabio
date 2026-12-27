@@ -17,8 +17,7 @@ from zoneinfo import ZoneInfo
 
 # Third party
 import pytest
-from sqlalchemy import create_engine, make_url
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy import make_url
 
 # Local
 import elsabio.config.config
@@ -39,7 +38,7 @@ from elsabio.config.tariff_analyzer import (
     DEFAULT_TARIFF_VALUE_FACILITY_DIR,
     DEFAULT_TARIFF_VALUE_TOTAL_DIR,
 )
-from elsabio.database import URL, SessionFactory, init
+from elsabio.database import URL, SessionFactory, create_session_factory, init
 from elsabio.database.models import Base
 from tests.config import STATIC_FILES_CONFIG_BASE_DIR
 
@@ -363,11 +362,9 @@ def empty_sqlite_db(tmp_path: Path) -> tuple[SessionFactory, URL]:
         The database connection url.
     """
 
-    path = tmp_path / 'ElSabio.db'
-    engine = create_engine(url=f'sqlite:///{path}')
-    db_url = make_url(f'sqlite:///{path}')
-    session_factory = sessionmaker(bind=engine)
-    Base.metadata.create_all(bind=engine)
+    db_url = make_url(f'sqlite:///{tmp_path / "ElSabio.db"}')
+    session_factory = create_session_factory(url=db_url)
+    Base.metadata.create_all(bind=session_factory.kw['bind'])
 
     return session_factory, db_url
 

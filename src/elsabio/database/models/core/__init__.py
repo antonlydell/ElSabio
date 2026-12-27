@@ -6,6 +6,18 @@
 r"""The models of the core database tables."""
 
 # Local
+from elsabio.database.base import (
+    NAMING_CONVENTION,
+    SENSITIVE,
+    AuditColumnsMixin,
+    Base,
+    MoneyPrice,
+    MoneyTotal,
+    Ratio,
+    UtcDateTime,
+    UtcNow,
+)
+
 from .default import (
     add_default_core_models_to_session,
     default_currencies,
@@ -13,40 +25,44 @@ from .default import (
     default_units,
 )
 from .models import (
-    AuditColumnsMixin,
-    Base,
     Currency,
     CustomRole,
-    Email,
-    MoneyPrice,
-    MoneyTotal,
-    Ratio,
+    ExternalIdentity,
+    Invitation,
     Role,
     SerieType,
     Unit,
     User,
-    UserSignIn,
+    UserCustomRoleLink,
+    WebLogin,
 )
 
 # The Public API
 __all__ = [
+    # base
+    'NAMING_CONVENTION',
+    'SENSITIVE',
+    'AuditColumnsMixin',
+    'Base',
+    'MoneyPrice',
+    'MoneyTotal',
+    'Ratio',
+    'UtcDateTime',
+    'UtcNow',
     # default
     'add_default_core_models_to_session',
     'default_currencies',
     'default_serie_types',
     'default_units',
     # models
-    'AuditColumnsMixin',
-    'Base',
     'Currency',
     'CustomRole',
-    'Email',
-    'MoneyPrice',
-    'MoneyTotal',
-    'Ratio',
+    'ExternalIdentity',
+    'Invitation',
     'Role',
     'SerieType',
     'Unit',
     'User',
-    'UserSignIn',
+    'UserCustomRoleLink',
+    'WebLogin',
 ]

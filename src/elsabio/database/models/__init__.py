@@ -7,27 +7,33 @@ r"""The models of the database tables."""
 
 # Local
 from .core import (
+    AuditColumnsMixin,
     Base,
     Currency,
     CustomRole,
-    Email,
+    ExternalIdentity,
+    Invitation,
     Role,
     Unit,
     User,
-    UserSignIn,
+    UserCustomRoleLink,
+    WebLogin,
     add_default_core_models_to_session,
 )
 
 # The Public API
 __all__ = [
     # core
+    'AuditColumnsMixin',
     'Base',
     'Currency',
     'CustomRole',
-    'Email',
+    'ExternalIdentity',
+    'Invitation',
     'Role',
     'Unit',
     'User',
-    'UserSignIn',
+    'UserCustomRoleLink',
+    'WebLogin',
     'add_default_core_models_to_session',
 ]

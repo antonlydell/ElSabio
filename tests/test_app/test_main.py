@@ -6,6 +6,8 @@
 r"""Wiring tests for the router, the sidebar and the pages that belong to no module."""
 
 # Standard library
+from pathlib import Path
+from typing import Any
 from uuid import uuid4
 
 # Third party
@@ -140,6 +142,40 @@ class TestHomePage:
         assert not at.exception, f'at.exception is not empty: {at.exception}'
         assert not rendered, 'rendered is True'
         assert on_sign_in, 'on_sign_in is False'
+
+        # Clean up - None
+        # ===========================================================
+
+
+class TestDatabaseConnection:
+    r"""Tests of the connection to the database at the start of the app."""
+
+    def test_an_unreachable_database_gives_an_error(
+        self,
+        app: AppTest,
+        config_file_from_config_env_var: tuple[Path, str, dict[str, Any]],
+    ) -> None:
+        r"""Test that the app tells that it cannot connect to the database."""
+
+        # Setup
+        # ===========================================================
+        config_file_path, config_data_str, _ = config_file_from_config_env_var
+        config_file_path.write_text(
+            config_data_str.replace('/ElSabio.db', '/does_not_exist/ElSabio.db')
+        )
+
+        # Exercise
+        # ===========================================================
+        at = app.run()
+
+        # Verify
+        # ===========================================================
+        errors = [e.value for e in at.error]
+
+        assert not at.exception, f'at.exception is not empty: {at.exception}'
+        assert errors == ['Error connecting to database! Check the logs for more details.'], (
+            'errors is incorrect'
+        )
 
         # Clean up - None
         # ===========================================================

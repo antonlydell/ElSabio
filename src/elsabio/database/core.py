@@ -13,24 +13,107 @@ from typing import Any, cast
 # Third party
 import pandas as pd
 from sqlalchemy import URL as URL
+from sqlalchemy import Engine, create_engine, event, update
 from sqlalchemy import make_url as make_url
-from sqlalchemy import update
+from sqlalchemy.engine.interfaces import DBAPIConnection
 from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session as Session
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import ConnectionPoolEntry
 from sqlalchemy.sql.elements import TextClause
 from sqlalchemy.sql.selectable import Select
-from streamlit_passwordless.database import Session as Session
-from streamlit_passwordless.database import SessionFactory as SessionFactory
-from streamlit_passwordless.database import create_default_roles as create_default_roles
-from streamlit_passwordless.database import create_session_factory as create_session_factory
 
 # Local
 from elsabio.core import OperationResult, has_required_columns
-from elsabio.database.models.core.models import Base
+from elsabio.database.base import Base
 from elsabio.models.core import DtypeMapping
 
+type SessionFactory = sessionmaker[Session]
 type SQLQuery = str | Select | TextClause
 
 logger = logging.getLogger(__name__)
+
+
+@event.listens_for(Engine, 'connect')
+def enable_sqlite_foreign_keys(
+    dbapi_connection: DBAPIConnection,
+    connection_record: ConnectionPoolEntry,  # noqa: ARG001
+) -> None:
+    r"""Enable the foreign key constraints when a new connection to a SQLite database is made.
+
+    An error is logged if the constraints are still disabled afterwards.
+
+    Parameters
+    ----------
+    dbapi_connection : sqlalchemy.engine.interfaces.DBAPIConnection
+        The new connection. A connection to another database than SQLite is not changed.
+
+    connection_record : sqlalchemy.pool.ConnectionPoolEntry
+        The record of the connection in the connection pool.
+
+    Notes
+    -----
+    SQLite gives no error when it ignores the pragma. It does so inside a transaction and
+    when it is compiled without foreign key support. The pragma is therefore read back.
+    """
+
+    if type(dbapi_connection).__module__ != 'sqlite3':
+        return
+
+    cursor = dbapi_connection.cursor()
+
+    try:
+        cursor.execute('PRAGMA foreign_keys=ON')
+        cursor.execute('PRAGMA foreign_keys')
+        row = cursor.fetchone()
+    finally:
+        cursor.close()
+
+    if row != (1,):
+        logger.error(
+            'The foreign key constraints of the SQLite database are not enabled!\n'
+            'Is the connection argument "autocommit" False, or is SQLite compiled '
+            'without support for foreign keys?'
+        )
+
+
+def create_session_factory(
+    *,
+    url: str | URL,
+    connect_args: dict[Any, Any] | None = None,
+    **engine_config: Any,
+) -> SessionFactory:
+    r"""Create the session factory, which can produce database sessions.
+
+    The database engine is bound to each session produced by the factory.
+    The function does not connect to the database and creates no tables.
+
+    Parameters
+    ----------
+    url : str or elsabio.db.URL
+        The SQLAlchemy database url.
+
+    connect_args : dict[Any, Any] or None, default None
+        Additional arguments for the database driver. None means no additional arguments.
+
+    **engine_config : Any
+        Additional keyword arguments passed to the :func:`sqlalchemy.create_engine` function.
+
+    Returns
+    -------
+    session_factory : elsabio.db.SessionFactory
+        The session factory that can produce new database sessions.
+
+    Notes
+    -----
+    A session writes its pending changes to the database before each query, because the
+    query would otherwise miss them without an error. The models keep their values after
+    a commit. They can then be read after the session is closed.
+    """
+
+    engine = create_engine(url=url, connect_args=connect_args or {}, **engine_config)
+
+    return sessionmaker(bind=engine, autoflush=True, expire_on_commit=False)
 
 
 def commit(session: Session, error_msg: str = 'Error committing transaction!') -> OperationResult:

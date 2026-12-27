@@ -6,11 +6,11 @@
 r"""The default data of the core tables."""
 
 # Local
-
 from elsabio.database.core import Session
+from elsabio.models import DEFAULT_ROLES
 from elsabio.models.core import SerieTypeEnum
 
-from .models import Currency, SerieType, Unit
+from .models import Currency, Role, SerieType, Unit
 
 # Currency
 default_currencies = (
@@ -128,7 +128,9 @@ default_serie_types = (
 
 
 def add_default_core_models_to_session(session: Session) -> None:
-    r"""Add the default core models to the database.
+    r"""Add the default core models to the session.
+
+    The models are not committed.
 
     Parameters
     ----------
@@ -136,6 +138,7 @@ def add_default_core_models_to_session(session: Session) -> None:
         An active database session.
     """
 
+    session.add_all(Role(**role.model_dump()) for role in DEFAULT_ROLES)
     session.add_all(Currency(**item) for item in default_currencies)
     session.add_all(Unit(**item) for item in default_units)
     session.add_all(SerieType(**item) for item in default_serie_types)

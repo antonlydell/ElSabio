@@ -69,9 +69,6 @@ def main(ctx: click.Context, config: Path | None) -> None:
     db_cfg = cm.database
     ctx.obj[Obj.SESSION_FACTORY] = create_session_factory(
         url=db_cfg.url,
-        autoflush=db_cfg.autoflush,
-        expire_on_commit=db_cfg.expire_on_commit,
-        create_database=False,
         connect_args=db_cfg.connect_args,
         **db_cfg.engine_config,
     )

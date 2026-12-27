@@ -16,12 +16,11 @@ from .core import (
     bulk_insert_to_table,
     bulk_update_table,
     commit,
-    create_default_roles,
     create_session_factory,
     load_sql_query_as_dataframe,
     make_url,
 )
-from .init import init
+from .init import ALREADY_INITIALIZED, init
 
 # The Public API
 __all__ = [
@@ -34,11 +33,11 @@ __all__ = [
     'bulk_insert_to_table',
     'bulk_update_table',
     'commit',
-    'create_default_roles',
     'create_session_factory',
     'load_sql_query_as_dataframe',
     'make_url',
     # init
+    'ALREADY_INITIALIZED',
     'init',
     # models
     'models',

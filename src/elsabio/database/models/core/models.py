@@ -6,22 +6,450 @@
 r"""The core database tables."""
 
 # Standard library
+from datetime import datetime
 from typing import ClassVar
+from uuid import UUID, uuid4
 
 # Third party
-from sqlalchemy import Identity, Numeric, String
-from sqlalchemy.orm import Mapped, mapped_column
-from streamlit_passwordless.database.models import AuditColumnsMixin as AuditColumnsMixin
-from streamlit_passwordless.database.models import Base as Base
-from streamlit_passwordless.database.models import CustomRole as CustomRole
-from streamlit_passwordless.database.models import Email as Email
-from streamlit_passwordless.database.models import Role as Role
-from streamlit_passwordless.database.models import User as User
-from streamlit_passwordless.database.models import UserSignIn as UserSignIn
+from sqlalchemy import (
+    BigInteger,
+    CheckConstraint,
+    ForeignKey,
+    Identity,
+    Index,
+    String,
+    Text,
+    UniqueConstraint,
+    and_,
+    or_,
+)
+from sqlalchemy.dialects.sqlite import INTEGER as SQLITE_INTEGER
+from sqlalchemy.orm import (
+    Mapped,
+    attribute_keyed_dict,
+    mapped_column,
+    relationship,
+)
+from sqlalchemy.sql.expression import false, true
 
-MoneyTotal = Numeric(20, 3)  # Currency in totals (milli-minor unit precision)
-MoneyPrice = Numeric(20, 6)  # Currency per unit (e.g., per SEK/kWh)
-Ratio = Numeric(9, 6)  # Ratios like reactive power / active power
+# Local
+from elsabio.database.base import SENSITIVE, AuditColumnsMixin, Base, UtcDateTime
+from elsabio.models import UserType
+
+
+class Role(AuditColumnsMixin, Base):
+    r"""The level of permission of a user.
+
+    Attributes
+    ----------
+    role_id : int
+        The unique ID of the role. The primary key of the table.
+
+    name : str
+        The unique name of the role. Is indexed. Max length of 64 characters.
+
+    rank : int
+        The unique rank of the role. Is indexed. A role with a higher rank
+        holds all the permissions of the roles with a lower rank.
+
+    description : str or None
+        A description of the role.
+
+    updated_at : datetime.datetime or None
+        The timestamp at which the role was last updated (UTC).
+
+    updated_by : uuid.UUID or None
+        The ID of the user that last updated the role.
+
+    created_at : datetime.datetime
+        The timestamp at which the role was created (UTC).
+        Defaults to current timestamp.
+
+    created_by : uuid.UUID or None
+        The ID of the user that created the role.
+    """
+
+    __tablename__ = 'role'
+
+    role_id: Mapped[int] = mapped_column(Identity(), primary_key=True)
+    name: Mapped[str] = mapped_column(String(64), unique=True)
+    rank: Mapped[int] = mapped_column(unique=True)
+    description: Mapped[str | None]
+
+
+class CustomRole(AuditColumnsMixin, Base):
+    r"""A label for the kind of work that a user does.
+
+    A custom role gives no permissions.
+
+    Attributes
+    ----------
+    custom_role_id : int
+        The unique ID of the custom role. The primary key of the table.
+
+    name : str
+        The unique name of the custom role. Is indexed. Max length of 64 characters.
+
+    rank : int
+        The rank of the custom role. Two custom roles can have the same rank.
+
+    description : str or None
+        A description of the custom role.
+
+    updated_at : datetime.datetime or None
+        The timestamp at which the custom role was last updated (UTC).
+
+    updated_by : uuid.UUID or None
+        The ID of the user that last updated the custom role.
+
+    created_at : datetime.datetime
+        The timestamp at which the custom role was created (UTC).
+        Defaults to current timestamp.
+
+    created_by : uuid.UUID or None
+        The ID of the user that created the custom role.
+    """
+
+    __tablename__ = 'custom_role'
+
+    custom_role_id: Mapped[int] = mapped_column(Identity(), primary_key=True)
+    name: Mapped[str] = mapped_column(String(64), unique=True)
+    rank: Mapped[int]
+    description: Mapped[str | None]
+
+
+class User(AuditColumnsMixin, Base):
+    r"""A person, a machine or an agent that ElSabio knows and authorizes.
+
+    Attributes
+    ----------
+    user_id : uuid.UUID
+        The unique ID of the user. The primary key of the table.
+        If not specified :func:`uuid.uuid4` is used to generate the ID.
+
+    user_type : str, default 'human'
+        The kind of the user, a value of :class:`elsabio.models.UserType`.
+        Max length of 32 characters.
+
+    displayname : str or None
+        A name of the user that is easy for a person to recognize.
+        Max length of 320 characters.
+
+    role_id : int
+        The ID of the role of the user. Is indexed.
+
+    disabled_at : datetime.datetime or None
+        The timestamp at which the user was disabled (UTC).
+        None if the user is not disabled.
+
+    updated_at : datetime.datetime or None
+        The timestamp at which the user was last updated (UTC).
+
+    updated_by : uuid.UUID or None
+        The ID of the user that last updated the user.
+
+    created_at : datetime.datetime
+        The timestamp at which the user was created (UTC).
+        Defaults to current timestamp.
+
+    created_by : uuid.UUID or None
+        The ID of the user that created the user.
+
+    role : elsabio.database.models.Role
+        The role of the user.
+
+    custom_roles : dict[str, elsabio.database.models.CustomRole]
+        The custom roles of the user. The key is the name of the custom role.
+
+    external_identities : list[elsabio.database.models.ExternalIdentity]
+        The identities of the user at the identity providers.
+
+    Notes
+    -----
+    The table is not named `user`, because that is a reserved
+    word in PostgreSQL and SQL Server.
+    """
+
+    __tablename__ = 'elsabio_user'
+
+    user_id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    user_type: Mapped[str] = mapped_column(String(32), server_default=UserType.HUMAN.value)
+    displayname: Mapped[str | None] = mapped_column(String(320), info=SENSITIVE)
+    role_id: Mapped[int] = mapped_column(ForeignKey(Role.role_id), index=True)
+    disabled_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
+
+    role: Mapped[Role] = relationship()
+    custom_roles: Mapped[dict[str, CustomRole]] = relationship(
+        secondary='user_custom_role_link',
+        passive_deletes=True,
+        collection_class=attribute_keyed_dict('name'),
+        order_by=CustomRole.rank.desc(),
+    )
+    external_identities: Mapped[list['ExternalIdentity']] = relationship(
+        back_populates='user', cascade='all, delete-orphan', passive_deletes=True
+    )
+
+
+class UserCustomRoleLink(Base):
+    r"""The link between a user and a custom role.
+
+    Attributes
+    ----------
+    user_id : uuid.UUID
+        The ID of the user. Part of the primary key of the table.
+        A delete of the user deletes the link.
+
+    custom_role_id : int
+        The ID of the custom role. Part of the primary key of the table.
+    """
+
+    __tablename__ = 'user_custom_role_link'
+
+    user_id: Mapped[UUID] = mapped_column(
+        ForeignKey(User.user_id, ondelete='CASCADE'), primary_key=True
+    )
+    custom_role_id: Mapped[int] = mapped_column(
+        ForeignKey(CustomRole.custom_role_id), primary_key=True
+    )
+
+
+Index(None, UserCustomRoleLink.custom_role_id, UserCustomRoleLink.user_id)
+
+
+class ExternalIdentity(AuditColumnsMixin, Base):
+    r"""The identity of a user at one identity provider.
+
+    The pair of `issuer` and `subject` is unique.
+
+    Attributes
+    ----------
+    external_identity_id : int
+        The unique ID of the external identity. The primary key of the table.
+
+    user_id : uuid.UUID
+        The ID of the user that the identity belongs to. Is indexed.
+        A delete of the user deletes the identity.
+
+    issuer : str
+        The issuer that the identity provider gives. Max length of 255 characters.
+
+    subject : str
+        The subject that the identity provider gives. Max length of 255 characters.
+
+    provider_name : str
+        The name of the identity provider. Max length of 150 characters.
+
+    preferred_username : str or None
+        The username at the identity provider. Max length of 320 characters.
+
+    email : str or None
+        The email address at the identity provider. Max length of 320 characters.
+
+    name : str or None
+        The name of the person at the identity provider. Max length of 320 characters.
+
+    last_logged_in_at : datetime.datetime
+        The timestamp of the last login with the identity (UTC).
+
+    updated_at : datetime.datetime or None
+        The timestamp at which the external identity was last updated (UTC).
+
+    updated_by : uuid.UUID or None
+        The ID of the user that last updated the external identity.
+
+    created_at : datetime.datetime
+        The timestamp at which the external identity was created (UTC).
+        Defaults to current timestamp.
+
+    created_by : uuid.UUID or None
+        The ID of the user that created the external identity.
+
+    user : elsabio.database.models.User
+        The user that the identity belongs to.
+    """
+
+    __tablename__ = 'external_identity'
+
+    external_identity_id: Mapped[int] = mapped_column(Identity(), primary_key=True)
+    user_id: Mapped[UUID] = mapped_column(ForeignKey(User.user_id, ondelete='CASCADE'), index=True)
+    issuer: Mapped[str] = mapped_column(String(255))
+    subject: Mapped[str] = mapped_column(String(255), info=SENSITIVE)
+    provider_name: Mapped[str] = mapped_column(String(150))
+    preferred_username: Mapped[str | None] = mapped_column(String(320), info=SENSITIVE)
+    email: Mapped[str | None] = mapped_column(String(320), info=SENSITIVE)
+    name: Mapped[str | None] = mapped_column(String(320), info=SENSITIVE)
+    last_logged_in_at: Mapped[datetime] = mapped_column(UtcDateTime)
+
+    user: Mapped[User] = relationship(back_populates='external_identities')
+
+    __table_args__ = (UniqueConstraint('issuer', 'subject'),)
+
+
+class Invitation(AuditColumnsMixin, Base):
+    r"""An invitation for a person to log in as a user that already exists.
+
+    A used invitation has values for both `used_at` and `external_identity_id`.
+
+    Attributes
+    ----------
+    invitation_id : int
+        The unique ID of the invitation. The primary key of the table.
+
+    user_id : uuid.UUID
+        The ID of the invited user. Is indexed. A user can have several invitations.
+
+    token_hash : str
+        The unique hash of the token as a hex digest. Is indexed. Max length of 128 characters.
+
+    token_hash_algorithm : str
+        The name in :mod:`hashlib` of the algorithm of `token_hash`,
+        e.g. 'sha256'. Max length of 32 characters.
+
+    expires_at : datetime.datetime
+        The timestamp at which the invitation expires (UTC).
+
+    used_at : datetime.datetime or None
+        The timestamp at which the invitation was used (UTC). None if it is not used.
+
+    external_identity_id : int or None
+        The ID of the external identity that used the invitation.
+        None if it is not used. Is indexed.
+
+    updated_at : datetime.datetime or None
+        The timestamp at which the invitation was last updated (UTC).
+
+    updated_by : uuid.UUID or None
+        The ID of the user that last updated the invitation.
+
+    created_at : datetime.datetime
+        The timestamp at which the invitation was created (UTC).
+        Defaults to current timestamp.
+
+    created_by : uuid.UUID or None
+        The ID of the user that created the invitation.
+
+    user : elsabio.database.models.User
+        The invited user.
+
+    external_identity : elsabio.database.models.ExternalIdentity or None
+        The external identity that used the invitation.
+    """
+
+    __tablename__ = 'invitation'
+
+    invitation_id: Mapped[int] = mapped_column(Identity(), primary_key=True)
+    user_id: Mapped[UUID] = mapped_column(ForeignKey(User.user_id), index=True)
+    token_hash: Mapped[str] = mapped_column(String(128), unique=True, info=SENSITIVE)
+    token_hash_algorithm: Mapped[str] = mapped_column(String(32))
+    expires_at: Mapped[datetime] = mapped_column(UtcDateTime)
+    used_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
+    external_identity_id: Mapped[int | None] = mapped_column(
+        ForeignKey(ExternalIdentity.external_identity_id), index=True
+    )
+
+    user: Mapped[User] = relationship()
+    external_identity: Mapped[ExternalIdentity | None] = relationship()
+
+    __table_args__ = (
+        CheckConstraint(
+            or_(
+                and_(used_at.is_(None), external_identity_id.is_(None)),
+                and_(used_at.is_not(None), external_identity_id.is_not(None)),
+            ),
+            name='used_at_external_identity_id',
+        ),
+    )
+
+
+class WebLogin(Base):
+    r"""A record of an interactive login in the web app.
+
+    A login that is rejected is also recorded. The combination of `issuer`,
+    `subject` and `logged_in_at` is unique, so each login has one record.
+
+    Attributes
+    ----------
+    web_login_id : int
+        The unique ID of the web login. The primary key of the table.
+
+    user_id : uuid.UUID or None
+        The ID of the user that logged in. None if the identity is unknown.
+
+    external_identity_id : int or None
+        The ID of the external identity of the login.
+        None if the identity is unknown. Is indexed.
+
+    issuer : str
+        The issuer that the identity provider gives. Max length of 255 characters.
+
+    subject : str
+        The subject that the identity provider gives. Max length of 255 characters.
+
+    provider_name : str
+        The name of the identity provider. Max length of 150 characters.
+
+    logged_in_at : datetime.datetime
+        The timestamp of the login (UTC).
+
+    success : bool
+        True if the login was accepted and False if it was rejected.
+
+    error_code : str or None
+        The code of the reason for the rejection. None if and only if
+        `success` is True. Max length of 64 characters.
+
+    reason : str or None
+        A description of the reason for the rejection.
+
+    user_agent : str or None
+        The user agent of the browser. Max length of 512 characters.
+
+    device : str
+        The kind of device of the login. Max length of 64 characters.
+
+    user : elsabio.database.models.User or None
+        The user that logged in.
+
+    external_identity : elsabio.database.models.ExternalIdentity or None
+        The external identity of the login.
+    """
+
+    __tablename__ = 'web_login'
+
+    web_login_id: Mapped[int] = mapped_column(
+        BigInteger().with_variant(SQLITE_INTEGER(), 'sqlite'), Identity(), primary_key=True
+    )
+    user_id: Mapped[UUID | None] = mapped_column(ForeignKey(User.user_id))
+    external_identity_id: Mapped[int | None] = mapped_column(
+        ForeignKey(ExternalIdentity.external_identity_id), index=True
+    )
+    issuer: Mapped[str] = mapped_column(String(255))
+    subject: Mapped[str] = mapped_column(String(255), info=SENSITIVE)
+    provider_name: Mapped[str] = mapped_column(String(150))
+    logged_in_at: Mapped[datetime] = mapped_column(UtcDateTime)
+    success: Mapped[bool] = mapped_column()
+    error_code: Mapped[str | None] = mapped_column(String(64))
+    reason: Mapped[str | None] = mapped_column(Text)
+    user_agent: Mapped[str | None] = mapped_column(String(512), info=SENSITIVE)
+    device: Mapped[str] = mapped_column(String(64))
+
+    user: Mapped[User | None] = relationship()
+    external_identity: Mapped[ExternalIdentity | None] = relationship()
+
+    __table_args__ = (
+        UniqueConstraint('issuer', 'subject', 'logged_in_at'),
+        CheckConstraint(
+            or_(
+                and_(success == true(), error_code.is_(None)),
+                and_(success == false(), error_code.is_not(None)),
+            ),
+            name='success_error_code',
+        ),
+    )
+
+
+Index(None, WebLogin.user_id, WebLogin.logged_in_at)
+Index(None, WebLogin.error_code, WebLogin.logged_in_at)
 
 
 class Currency(AuditColumnsMixin, Base):
