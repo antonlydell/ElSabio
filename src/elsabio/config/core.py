@@ -11,9 +11,7 @@ from pathlib import Path
 from typing import Any
 
 # Third party
-import streamlit_passwordless as stp
 from pydantic import (
-    AnyHttpUrl,
     BaseModel,
     ConfigDict,
     Field,
@@ -39,8 +37,6 @@ CONFIG_FILE_PATH = CONFIG_DIR / CONFIG_FILENAME
 CONFIG_FILE_ENV_VAR = 'ELSABIO_CONFIG_FILE'
 
 SECRETS_FILE_ENV_VAR = 'ELSABIO_SECRETS_FILE'
-
-BITWARDEN_PASSWORDLESS_API_URL = stp.BITWARDEN_PASSWORDLESS_API_URL
 
 
 class Language(StrEnum):
@@ -165,26 +161,3 @@ class DatabaseConfig(BaseConfigModel):
             return make_url(url)
         except SQLAlchemyError as e:
             raise ValueError(f'{type(e).__name__} : {e!s}') from None
-
-
-class BitwardenPasswordlessConfig(BaseConfigModel):
-    r"""The configuration for Bitwarden Passwordless.dev.
-
-    Bitwarden Passwordless.dev handles the passkey registration and authentication.
-
-    Parameters
-    ----------
-    public_key : str
-         The public key of the Bitwarden Passwordless.dev backend API.
-
-    private_key : str
-         The private key of the Bitwarden Passwordless.dev backend API.
-
-    url : pydantic.AnyHttpUrl or str, default default 'https://v4.passwordless.dev'
-        The base url of the backend API of Bitwarden Passwordless.dev. Specify this url
-        if you are self-hosting Bitwarden Passwordless.dev.
-    """
-
-    public_key: str
-    private_key: str
-    url: AnyHttpUrl = stp.BITWARDEN_PASSWORDLESS_API_URL

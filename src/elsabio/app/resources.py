@@ -10,7 +10,6 @@ import logging
 
 # Third party
 import streamlit as st
-import streamlit_passwordless as stp
 
 # Local
 from elsabio import exceptions
@@ -46,7 +45,3 @@ except SQLAlchemyError as e:
     logger.exception(f'Error creating session factory:\n{e!s}')
     st.error('Error connecting to database! Check the logs for more details.', icon=ICON_ERROR)
     st.stop()
-
-bwp_client = stp.BitwardenPasswordlessClient(
-    public_key=cm.bwp.public_key, private_key=cm.bwp.private_key
-)

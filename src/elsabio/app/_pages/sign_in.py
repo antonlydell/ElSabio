@@ -16,16 +16,15 @@ from elsabio.app.info import (
     APP_ISSUES_PAGE_URL,
     MAINTAINER_INFO,
 )
-from elsabio.app.resources import bwp_client, session_factory
 
-ABOUT = f"""Sign in to ElSabio or register an account.
+ABOUT = f"""Log in to ElSabio.
 
 {MAINTAINER_INFO}
 """
 
 
 def sign_in_page() -> None:
-    r"""Run the sign in and register page of ElSabio."""
+    r"""Run the sign in page of ElSabio."""
 
     is_authenticated, _ = authenticated()
 
@@ -40,8 +39,7 @@ def sign_in_page() -> None:
         initial_sidebar_state='auto' if is_authenticated else 'collapsed',
     )
 
-    with session_factory() as session:
-        controller(session=session, client=bwp_client, is_authenticated=is_authenticated)
+    controller(is_authenticated=is_authenticated)
 
 
 if __name__ in {'__main__', '__page__'}:

@@ -7,7 +7,6 @@ r"""The views of the init page."""
 
 # Third party
 import streamlit as st
-import streamlit_passwordless as stp
 
 # Local
 from elsabio.app.components import ICON_SUCCESS, ICON_WARNING
@@ -45,24 +44,3 @@ def initialize(_session: Session, db_url: str | URL) -> None:
         st.warning(
             f'Database "{db_url}" already initialized! {result.short_msg}', icon=ICON_WARNING
         )
-
-    st.divider()
-
-
-def create_admin_user(session: Session) -> None:
-    r"""Render the create admin user view of the init page.
-
-    Parameters
-    ----------
-    session : elsabio.db.Session
-        An active session to the database to initialize.
-    """
-
-    stp.create_user_form(
-        db_session=session,
-        with_ad_username=True,
-        with_custom_roles=False,
-        role_preselected=3,
-        clear_on_submit=True,
-        title='Create admin user',
-    )
