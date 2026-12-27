@@ -19,6 +19,7 @@ from sqlalchemy import (
     Identity,
     Index,
     String,
+    UniqueConstraint,
     func,
     text,
 )
@@ -209,8 +210,10 @@ class Facility(AuditColumnsMixin, Base):
 
     facility_id: Mapped[int] = mapped_column(Identity(), primary_key=True)
     ean: Mapped[int] = mapped_column(BigInteger(), unique=True)
-    ean_prod: Mapped[int | None] = mapped_column(BigInteger())
-    facility_type_id: Mapped[int] = mapped_column(ForeignKey(FacilityType.facility_type_id))
+    ean_prod: Mapped[int | None] = mapped_column(BigInteger(), index=True)
+    facility_type_id: Mapped[int] = mapped_column(
+        ForeignKey(FacilityType.facility_type_id), index=True
+    )
     name: Mapped[str | None]
     description: Mapped[str | None]
 
@@ -229,10 +232,6 @@ class Facility(AuditColumnsMixin, Base):
         passive_deletes=True,
         order_by='FacilityCustomerGroupLink.date_id',
     )
-
-
-Index(f'{Facility.__tablename__}_ean_prod_ix', Facility.ean_prod)
-Index(f'{Facility.__tablename__}_facility_type_id_ix', Facility.facility_type_id)
 
 
 class FacilityContract(AuditColumnsMixin, Base):
@@ -298,9 +297,11 @@ class FacilityContract(AuditColumnsMixin, Base):
     subscribed_power: Mapped[float | None]
     connection_power: Mapped[float | None]
     account_nr: Mapped[int | None]
-    customer_type_id: Mapped[int] = mapped_column(ForeignKey(CustomerType.customer_type_id))
+    customer_type_id: Mapped[int] = mapped_column(
+        ForeignKey(CustomerType.customer_type_id), index=True
+    )
     product_id: Mapped[int | None] = mapped_column(
-        ForeignKey(Product.product_id, ondelete='SET NULL')
+        ForeignKey(Product.product_id, ondelete='SET NULL'), index=True
     )
 
     facility: Mapped[Facility] = relationship(back_populates='facility_contracts')
@@ -308,17 +309,11 @@ class FacilityContract(AuditColumnsMixin, Base):
     product: Mapped[Product | None] = relationship(back_populates='facility_contracts')
 
     __table_args__ = (
-        CheckConstraint(func.extract('day', date_id) == 1, name='ck_fc_date_id_first_of_month'),
+        CheckConstraint(func.extract('day', date_id) == 1, name='date_id_first_of_month'),
     )
 
 
-Index(
-    f'{FacilityContract.__tablename__}_date_id__facility_id_ix',
-    FacilityContract.date_id,
-    FacilityContract.facility_id,
-)
-Index(f'{FacilityContract.__tablename__}_customer_type_id_ix', FacilityContract.customer_type_id)
-Index(f'{FacilityContract.__tablename__}_product_id_ix', FacilityContract.product_id)
+Index(None, FacilityContract.date_id, FacilityContract.facility_id)
 
 
 class CustomerGroupMappingStrategy(AuditColumnsMixin, Base):
@@ -455,18 +450,20 @@ class CustomerGroup(AuditColumnsMixin, Base):
     max_connection_power: Mapped[float | None]
     min_bound_included: Mapped[bool] = mapped_column(server_default=true())
     max_bound_included: Mapped[bool] = mapped_column(server_default=true())
-    facility_type_id: Mapped[int] = mapped_column(ForeignKey(FacilityType.facility_type_id))
+    facility_type_id: Mapped[int] = mapped_column(
+        ForeignKey(FacilityType.facility_type_id), index=True
+    )
     customer_type_id: Mapped[int | None] = mapped_column(
         ForeignKey(CustomerType.customer_type_id, ondelete='SET NULL')
     )
     product_id: Mapped[int | None] = mapped_column(
-        ForeignKey(Product.product_id, ondelete='SET NULL')
+        ForeignKey(Product.product_id, ondelete='SET NULL'), index=True
     )
     not_product_id: Mapped[int | None] = mapped_column(
         ForeignKey(Product.product_id, ondelete='SET NULL')
     )
     mapping_strategy_id: Mapped[int] = mapped_column(
-        ForeignKey(CustomerGroupMappingStrategy.mapping_strategy_id)
+        ForeignKey(CustomerGroupMappingStrategy.mapping_strategy_id), index=True
     )
     description: Mapped[str | None]
 
@@ -483,11 +480,6 @@ class CustomerGroup(AuditColumnsMixin, Base):
     mapping_strategy: Mapped[CustomerGroupMappingStrategy] = relationship(
         back_populates='customer_groups'
     )
-
-
-Index(f'{CustomerGroup.__tablename__}_facility_type_id_ix', CustomerGroup.facility_type_id)
-Index(f'{CustomerGroup.__tablename__}_product_id_ix', CustomerGroup.product_id)
-Index(f'{CustomerGroup.__tablename__}_mapping_strategy_id_ix', CustomerGroup.mapping_strategy_id)
 
 
 class FacilityCustomerGroupLink(AuditColumnsMixin, Base):
@@ -543,17 +535,11 @@ class FacilityCustomerGroupLink(AuditColumnsMixin, Base):
     )
 
     __table_args__ = (
-        CheckConstraint(
-            func.extract('day', date_id) == 1, name='ck_fcg_link_date_id_first_of_month'
-        ),
+        CheckConstraint(func.extract('day', date_id) == 1, name='date_id_first_of_month'),
     )
 
 
-Index(
-    'ta_facility_cg_link_ts_id__cg_id_ix',
-    FacilityCustomerGroupLink.date_id,
-    FacilityCustomerGroupLink.customer_group_id,
-)
+Index(None, FacilityCustomerGroupLink.date_id, FacilityCustomerGroupLink.customer_group_id)
 
 
 class Tariff(AuditColumnsMixin, Base):
@@ -608,7 +594,7 @@ class Tariff(AuditColumnsMixin, Base):
 
     tariff_id: Mapped[int] = mapped_column(Identity(), primary_key=True)
     name: Mapped[str] = mapped_column(String(150), unique=True)
-    currency_id: Mapped[int] = mapped_column(ForeignKey(Currency.currency_id))
+    currency_id: Mapped[int] = mapped_column(ForeignKey(Currency.currency_id), index=True)
     validity_start: Mapped[date | None] = mapped_column(
         Date,
         comment=(
@@ -708,9 +694,6 @@ class Tariff(AuditColumnsMixin, Base):
         return link
 
 
-Index(f'{Tariff.__tablename__}_currency_id_ix', Tariff.currency_id)
-
-
 class TariffCostGroup(AuditColumnsMixin, Base):
     r"""A tariff cost group contains a set of tariff components.
 
@@ -778,13 +761,7 @@ class TariffCostGroup(AuditColumnsMixin, Base):
         creator=lambda cg_id: TariffCostGroupCustomerGroupLink(customer_group_id=cg_id),
     )
 
-
-Index(
-    f'{TariffCostGroup.__tablename__}_tariff_id__name_uix',
-    TariffCostGroup.tariff_id,
-    TariffCostGroup.name,
-    unique=True,
-)
+    __table_args__ = (UniqueConstraint('tariff_id', 'name'),)
 
 
 class CalcStrategy(AuditColumnsMixin, Base):
@@ -935,14 +912,18 @@ class TariffComponentType(AuditColumnsMixin, Base):
 
     tariff_component_type_id: Mapped[int] = mapped_column(Identity(), primary_key=True)
     name: Mapped[str] = mapped_column(String(150), unique=True)
-    unit_id: Mapped[int] = mapped_column(ForeignKey(Unit.unit_id))
-    calc_strategy_id: Mapped[int] = mapped_column(ForeignKey(CalcStrategy.calc_strategy_id))
-    periodize_strategy_id: Mapped[int] = mapped_column(
-        ForeignKey(PeriodizeStrategy.periodize_strategy_id)
+    unit_id: Mapped[int] = mapped_column(ForeignKey(Unit.unit_id), index=True)
+    calc_strategy_id: Mapped[int] = mapped_column(
+        ForeignKey(CalcStrategy.calc_strategy_id), index=True
     )
-    serie_type_id: Mapped[int | None] = mapped_column(ForeignKey(SerieType.serie_type_id))
+    periodize_strategy_id: Mapped[int] = mapped_column(
+        ForeignKey(PeriodizeStrategy.periodize_strategy_id), index=True
+    )
+    serie_type_id: Mapped[int | None] = mapped_column(
+        ForeignKey(SerieType.serie_type_id), index=True
+    )
     comparison_serie_type_id: Mapped[int | None] = mapped_column(
-        ForeignKey(SerieType.serie_type_id)
+        ForeignKey(SerieType.serie_type_id), index=True
     )
     is_revenue: Mapped[bool] = mapped_column(
         server_default=true(),
@@ -978,13 +959,6 @@ class TariffComponentType(AuditColumnsMixin, Base):
     )
 
 
-Index('tct_unit_id_ix', TariffComponentType.unit_id)
-Index('tct_calc_strategy_id_ix', TariffComponentType.calc_strategy_id)
-Index('tct_periodize_strategy_id_ix', TariffComponentType.periodize_strategy_id)
-Index('tct_serie_type_id_ix', TariffComponentType.serie_type_id)
-Index('tct_comparison_serie_type_id_ix', TariffComponentType.comparison_serie_type_id)
-
-
 class TariffTariffComponentTypeLink(AuditColumnsMixin, Base):
     r"""The tariff component types available to a tariff.
 
@@ -1017,7 +991,11 @@ class TariffTariffComponentTypeLink(AuditColumnsMixin, Base):
         ForeignKey(Tariff.tariff_id, ondelete='CASCADE'), primary_key=True
     )
     tariff_component_type_id: Mapped[int] = mapped_column(
-        ForeignKey(TariffComponentType.tariff_component_type_id, ondelete='CASCADE'),
+        ForeignKey(
+            TariffComponentType.tariff_component_type_id,
+            ondelete='CASCADE',
+            name='ta_tariff_tariff_component_type_link_tct_id_fk',
+        ),
         primary_key=True,
     )
 
@@ -1028,7 +1006,7 @@ class TariffTariffComponentTypeLink(AuditColumnsMixin, Base):
 
 
 Index(
-    'ta_t_tct_link_tct_id__t_id_ix',
+    'ta_tariff_tariff_component_type_link_tct_id_tariff_id_ix',
     TariffTariffComponentTypeLink.tariff_component_type_id,
     TariffTariffComponentTypeLink.tariff_id,
 )
@@ -1091,9 +1069,14 @@ class TariffComponent(AuditColumnsMixin, Base):
 
     __tablename__ = 'ta_tariff_component'
     __table_args__ = (
-        CheckConstraint('validity_start BETWEEN 1 AND 12', name='tc_validity_start_between_1_12'),
-        CheckConstraint('validity_end BETWEEN 1 AND 12', name='tc_validity_end_between_1_12'),
-        CheckConstraint('overshoot_limit > 0', name='tc_overshoot_limit_gt_0'),
+        CheckConstraint('validity_start BETWEEN 1 AND 12', name='validity_start_between_1_12'),
+        CheckConstraint('validity_end BETWEEN 1 AND 12', name='validity_end_between_1_12'),
+        CheckConstraint('overshoot_limit > 0', name='overshoot_limit_gt_0'),
+        UniqueConstraint(
+            'tariff_component_type_id',
+            'tariff_cost_group_id',
+            name='ta_tariff_component_tct_id_tcg_id_uq',
+        ),
     )
 
     tariff_component_id: Mapped[int] = mapped_column(Identity(), primary_key=True)
@@ -1101,7 +1084,7 @@ class TariffComponent(AuditColumnsMixin, Base):
         ForeignKey(TariffComponentType.tariff_component_type_id)
     )
     tariff_cost_group_id: Mapped[int] = mapped_column(
-        ForeignKey(TariffCostGroup.tariff_cost_group_id, ondelete='CASCADE')
+        ForeignKey(TariffCostGroup.tariff_cost_group_id, ondelete='CASCADE'), index=True
     )
     price: Mapped[Decimal] = mapped_column(MoneyPrice)
     authority_fee: Mapped[Decimal] = mapped_column(MoneyPrice, server_default=text('0'))
@@ -1127,18 +1110,6 @@ class TariffComponent(AuditColumnsMixin, Base):
         back_populates='tariff_components'
     )
     tariff_cost_group: Mapped[TariffCostGroup] = relationship(back_populates='tariff_components')
-
-
-Index(
-    f'{TariffComponent.__tablename__}_tariff_component_type_id_uix',
-    TariffComponent.tariff_component_type_id,
-    TariffComponent.tariff_cost_group_id,
-    unique=True,
-)
-
-Index(
-    f'{TariffComponent.__tablename__}_tariff_cost_group_id_ix', TariffComponent.tariff_cost_group_id
-)
 
 
 class TariffCostGroupCustomerGroupLink(AuditColumnsMixin, Base):
@@ -1171,7 +1142,12 @@ class TariffCostGroupCustomerGroupLink(AuditColumnsMixin, Base):
     __tablename__ = 'ta_tariff_cost_group_customer_group_link'
 
     tariff_cost_group_id: Mapped[int] = mapped_column(
-        ForeignKey(TariffCostGroup.tariff_cost_group_id, ondelete='CASCADE'), primary_key=True
+        ForeignKey(
+            TariffCostGroup.tariff_cost_group_id,
+            ondelete='CASCADE',
+            name='ta_tariff_cost_group_customer_group_link_tcg_id_fk',
+        ),
+        primary_key=True,
     )
     customer_group_id: Mapped[int] = mapped_column(
         ForeignKey(CustomerGroup.customer_group_id, ondelete='CASCADE'), primary_key=True
@@ -1186,7 +1162,7 @@ class TariffCostGroupCustomerGroupLink(AuditColumnsMixin, Base):
 
 
 Index(
-    'ta_tcg_cg_link_cg_id__tcg_id_ix',
+    'ta_tariff_cost_group_customer_group_link_cg_id_tcg_id_ix',
     TariffCostGroupCustomerGroupLink.customer_group_id,
     TariffCostGroupCustomerGroupLink.tariff_cost_group_id,
 )

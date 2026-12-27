@@ -380,3 +380,26 @@ class TestNamingConvention:
 
         # Clean up - None
         # ===========================================================
+
+    def test_no_name_is_longer_than_the_limit_of_postgresql(self) -> None:
+        r"""Test that a constraint or an index has the same name on each database."""
+
+        # Setup
+        # ===========================================================
+        max_length = 63
+
+        # Exercise
+        # ===========================================================
+        names = []
+        for table in Base.metadata.sorted_tables:
+            names += [str(c.name) for c in table.constraints if isinstance(c, Constraint)]
+            names += [str(i.name) for i in table.indexes]
+
+        # Verify
+        # ===========================================================
+        too_long = [name for name in names if len(name) > max_length]
+
+        assert not too_long
+
+        # Clean up - None
+        # ===========================================================
