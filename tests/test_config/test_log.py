@@ -232,25 +232,22 @@ class TestFileLogHandler:
         # ===========================================================
 
     @pytest.mark.parametrize(
-        ('input_path', 'path_exp'),
+        'input_path',
         [
-            pytest.param(
-                './ElSabio_test.log',
-                (Path() / 'ElSabio_test.log').resolve(),
-                id='relative_path',
-            ),
-            pytest.param(
-                '~/ElSabio_test.log',
-                (Path.home() / 'ElSabio_test.log').expanduser(),
-                id='expanduser',
-            ),
+            pytest.param('./ElSabio_test.log', id='relative_path'),
+            pytest.param('~/ElSabio_test.log', id='expanduser'),
         ],
     )
-    def test_relative_path_resolved(self, input_path: str, path_exp: Path) -> None:
+    def test_relative_path_resolved(
+        self, input_path: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
         r"""Test that a relative log file path is resolved to a full path."""
 
-        # Setup - None
+        # Setup
         # ===========================================================
+        monkeypatch.chdir(tmp_path)
+        monkeypatch.setenv('HOME', str(tmp_path))
+        monkeypatch.setenv('USERPROFILE', str(tmp_path))  # The home folder on Windows
 
         # Exercise
         # ===========================================================
@@ -258,11 +255,10 @@ class TestFileLogHandler:
 
         # Verify
         # ===========================================================
-        assert fh.path == path_exp
+        assert fh.path == tmp_path.resolve() / 'ElSabio_test.log'
 
-        # Clean up
+        # Clean up - None
         # ===========================================================
-        path_exp.unlink(missing_ok=True)
 
     def test_log_dir_created(self, tmp_path: Path) -> None:
         r"""Test that the log file directory is created ."""
