@@ -116,6 +116,35 @@ def create_session_factory(
     return sessionmaker(bind=engine, autoflush=True, expire_on_commit=False)
 
 
+def failed_result(*, error: SQLAlchemyError, error_msg: str = '') -> OperationResult:
+    r"""Log a database error and make a failed result of it.
+
+    Parameters
+    ----------
+    error : elsabio.db.SQLAlchemyError
+        The error that the database operation raised.
+
+    error_msg : str, default ''
+        A message that describes the operation that failed. Safe to display to the user.
+
+    Returns
+    -------
+    result : elsabio.core.OperationResult
+        The failed result. Its `long_msg` has the text of the error
+        and its `code` is the full name of the class of the error.
+    """
+
+    long_msg = f'{error_msg}\n{error!s}' if error_msg else str(error)
+    logger.error(long_msg, exc_info=error)
+
+    return OperationResult(
+        ok=False,
+        short_msg=error_msg,
+        long_msg=long_msg,
+        code=f'{error.__module__}.{error.__class__.__name__}',
+    )
+
+
 def commit(session: Session, error_msg: str = 'Error committing transaction!') -> OperationResult:
     r"""Commit a database transaction.
 
@@ -136,14 +165,7 @@ def commit(session: Session, error_msg: str = 'Error committing transaction!') -
     try:
         session.commit()
     except SQLAlchemyError as e:
-        long_msg = f'{error_msg}\n{e!s}'
-        logger.exception(long_msg)
-        result = OperationResult(
-            ok=False,
-            short_msg=error_msg,
-            long_msg=long_msg,
-            code=f'{e.__module__}.{e.__class__.__name__}',
-        )
+        result = failed_result(error=e, error_msg=error_msg)
         session.rollback()
     else:
         result = OperationResult(ok=True)
@@ -200,14 +222,7 @@ def load_sql_query_as_dataframe(
             dtype_backend='pyarrow',
         )
     except SQLAlchemyError as e:
-        long_msg = f'{error_msg}\n{e!s}' if error_msg else str(e)
-        logger.exception(long_msg)
-        result = OperationResult(
-            ok=False,
-            short_msg=error_msg,
-            long_msg=long_msg,
-            code=f'{e.__module__}.{e.__class__.__name__}',
-        )
+        result = failed_result(error=e, error_msg=error_msg)
         df = pd.DataFrame()
     else:
         result = OperationResult(ok=True)
@@ -255,15 +270,8 @@ def bulk_insert_to_table(
     try:
         df.to_sql(name=table, con=session.get_bind(), if_exists='append', index=index)
     except SQLAlchemyError as e:
-        short_msg = f'Unable to save DataFrame to table "{table}"'
-        long_msg = f'{short_msg}!\n{e!s}'
-        logger.exception(long_msg)
-        result = OperationResult(
-            ok=False,
-            short_msg=short_msg,
-            long_msg=long_msg,
-            code=f'{e.__module__}.{e.__class__.__name__}',
-        )
+        error_msg = f'Unable to save DataFrame to table "{table}"'
+        result = failed_result(error=e, error_msg=error_msg)
     else:
         result = OperationResult(ok=True)
 
@@ -309,15 +317,8 @@ def bulk_update_table[T: Base](
         session.commit()
     except SQLAlchemyError as e:
         session.rollback()
-        short_msg = f'Unable to update table {model.__tablename__}!'
-        long_msg = f'{short_msg}!\n{e!s}'
-        logger.exception(long_msg)
-        result = OperationResult(
-            ok=False,
-            short_msg=short_msg,
-            long_msg=long_msg,
-            code=f'{e.__module__}.{e.__class__.__name__}',
-        )
+        error_msg = f'Unable to update table {model.__tablename__}!'
+        result = failed_result(error=e, error_msg=error_msg)
     else:
         result = OperationResult(ok=True)
 

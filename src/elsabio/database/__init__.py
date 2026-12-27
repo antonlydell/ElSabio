@@ -17,6 +17,7 @@ from .core import (
     bulk_update_table,
     commit,
     create_session_factory,
+    failed_result,
     load_sql_query_as_dataframe,
     make_url,
 )
@@ -34,6 +35,7 @@ __all__ = [
     'bulk_update_table',
     'commit',
     'create_session_factory',
+    'failed_result',
     'load_sql_query_as_dataframe',
     'make_url',
     # init

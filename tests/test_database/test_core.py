@@ -10,7 +10,7 @@ import pytest
 from sqlalchemy import select
 
 # Local
-from elsabio.database import URL, SessionFactory, create_session_factory
+from elsabio.database import URL, SessionFactory, commit, create_session_factory
 from elsabio.database.models import Role
 
 
@@ -58,6 +58,41 @@ class TestCreateSessionFactory:
         # Verify
         # ===========================================================
         assert role.name == 'Auditor'
+
+        # Clean up - None
+        # ===========================================================
+
+
+class TestCommit:
+    r"""Tests of the function `commit`."""
+
+    def test_a_failed_commit_gives_a_failed_result_and_is_logged(
+        self, empty_sqlite_db: tuple[SessionFactory, URL], caplog: pytest.LogCaptureFixture
+    ) -> None:
+        r"""Test that the reason of a failed commit is in the result and in the log."""
+
+        # Setup
+        # ===========================================================
+        session_factory, _ = empty_sqlite_db
+        reason = 'UNIQUE constraint failed: role.name'
+
+        # Exercise
+        # ===========================================================
+        with session_factory() as session:
+            session.add_all(Role(name='Auditor', rank=rank) for rank in (1, 2))
+            result = commit(session=session, error_msg='Error saving the roles!')
+
+        # Verify
+        # ===========================================================
+        errors = [r for r in caplog.records if r.levelname == 'ERROR']
+
+        assert result.ok is False, 'result.ok is True'
+        assert result.short_msg == 'Error saving the roles!', 'result.short_msg is incorrect'
+        assert reason in result.long_msg, 'result.long_msg does not have the reason'
+        assert result.code == 'sqlalchemy.exc.IntegrityError', 'result.code is incorrect'
+        assert len(errors) == 1, f'errors is incorrect: {errors}'
+        assert reason in errors[0].getMessage(), 'errors does not have the reason'
+        assert errors[0].exc_info, 'errors[0].exc_info is empty'
 
         # Clean up - None
         # ===========================================================

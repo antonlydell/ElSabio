@@ -6,7 +6,6 @@
 r"""Functions for working with the `Tariff` related models of Tariff Analyzer."""
 
 # Standard library
-import logging
 from collections.abc import Sequence
 from datetime import date
 
@@ -19,6 +18,7 @@ from elsabio.core import OperationResult
 from elsabio.database.core import (
     Session,
     SQLAlchemyError,
+    failed_result,
     load_sql_query_as_dataframe,
 )
 from elsabio.database.models.core import Currency, SerieType
@@ -39,8 +39,6 @@ from elsabio.models.tariff_analyzer import (
     TariffCalculationDataFrameModel,
     TariffDataFrameModel,
 )
-
-logger = logging.getLogger(__name__)
 
 
 def load_tariff_ids(
@@ -78,14 +76,7 @@ def load_tariff_ids(
         loaded_tariff_ids = session.execute(query).scalars().all()
     except SQLAlchemyError as e:
         error_msg = 'Error loading tariff_id:s for the database!'
-        long_msg = f'{error_msg}\n{e!s}' if error_msg else str(e)
-        logger.exception(long_msg)
-        result = OperationResult(
-            ok=False,
-            short_msg=error_msg,
-            long_msg=long_msg,
-            code=f'{e.__module__}.{e.__class__.__name__}',
-        )
+        result = failed_result(error=e, error_msg=error_msg)
         return (), result
 
     result = OperationResult(ok=True)
