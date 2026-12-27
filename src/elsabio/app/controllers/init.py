@@ -23,4 +23,4 @@ def controller(session: Session, db_url: str | URL) -> None:
     """
 
     title()
-    initialize(_session=session, db_url=db_url)
+    initialize(session=session, db_url=db_url)

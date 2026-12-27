@@ -19,6 +19,7 @@ from streamlit.testing.v1 import AppTest
 
 # Local
 from elsabio.app import APP_PATH
+from elsabio.app._pages import Pages
 from elsabio.database import URL, SessionFactory
 from elsabio.database.models.tariff_analyzer import Tariff
 from elsabio.models import (
@@ -37,6 +38,15 @@ def _logged_in_user(role: Role) -> User:
     r"""Create a logged-in user with the supplied role."""
 
     return User(user_id=uuid4(), displayname=f'Ada the {role.name}', role=role)
+
+
+def _reset_app(monkeypatch: pytest.MonkeyPatch) -> None:
+    r"""Remove the modules and the cached data of the app from an earlier test."""
+
+    for module in [name for name in sys.modules if name.startswith('elsabio.app')]:
+        monkeypatch.delitem(sys.modules, module, raising=False)
+
+    st.cache_data.clear()
 
 
 @pytest.fixture
@@ -104,14 +114,29 @@ def app(
         f'Config file "{config_file_path}" does not point to test database "{db_url}"!'
     )
 
-    for module in [name for name in sys.modules if name.startswith('elsabio.app')]:
-        monkeypatch.delitem(sys.modules, module, raising=False)
-
-    st.cache_data.clear()
+    _reset_app(monkeypatch)
 
     config_file_path.write_text(f"timezone = '{BUSINESS_TIMEZONE}'\n{config_data_str}")
 
     return AppTest.from_file(str(APP_PATH), default_timeout=APP_TEST_TIMEOUT)
+
+
+@pytest.fixture
+def init_page(
+    config_file_from_config_env_var: tuple[Path, str, dict[str, Any]],  # noqa: ARG001
+    monkeypatch: pytest.MonkeyPatch,
+) -> AppTest:
+    r"""An app test of the init page with a database that does not exist yet.
+
+    Returns
+    -------
+    streamlit.testing.v1.AppTest
+        The app test of the init page.
+    """
+
+    _reset_app(monkeypatch)
+
+    return AppTest.from_file(str(APP_PATH.parent / Pages.INIT), default_timeout=APP_TEST_TIMEOUT)
 
 
 @pytest.fixture

@@ -17,6 +17,7 @@ from streamlit.testing.v1 import AppTest
 # Local
 from elsabio.app._pages import Pages
 from elsabio.app.authentication import SK_USER
+from elsabio.database import URL, SessionFactory
 from elsabio.models import PendingRole, User
 from tests.test_app.apptest import record_navigation_titles
 from tests.test_app.helpers import landed_on_sign_in
@@ -176,6 +177,56 @@ class TestDatabaseConnection:
         assert errors == ['Error connecting to database! Check the logs for more details.'], (
             'errors is incorrect'
         )
+
+        # Clean up - None
+        # ===========================================================
+
+
+class TestInitPage:
+    r"""Tests of the page that initializes the database."""
+
+    def test_a_new_database_is_initialized(self, init_page: AppTest) -> None:
+        r"""Test that the page tells that the database is initialized."""
+
+        # Setup - None
+        # ===========================================================
+
+        # Exercise
+        # ===========================================================
+        at = init_page.run()
+
+        # Verify
+        # ===========================================================
+        messages = [s.value for s in at.success]
+
+        assert not at.exception, f'at.exception is not empty: {at.exception}'
+        assert len(messages) == 1, f'messages is incorrect: {messages}'
+        assert 'Successfully initialized database' in messages[0], 'messages is incorrect'
+
+        # Clean up - None
+        # ===========================================================
+
+    def test_an_initialized_database_gives_a_warning(
+        self,
+        init_page: AppTest,
+        initialized_sqlite_db: tuple[SessionFactory, URL],  # noqa: ARG002
+    ) -> None:
+        r"""Test that the page tells that the database already has its default data."""
+
+        # Setup - None
+        # ===========================================================
+
+        # Exercise
+        # ===========================================================
+        at = init_page.run()
+
+        # Verify
+        # ===========================================================
+        messages = [w.value for w in at.warning]
+
+        assert not at.exception, f'at.exception is not empty: {at.exception}'
+        assert len(messages) == 1, f'messages is incorrect: {messages}'
+        assert 'is already initialized' in messages[0], 'messages is incorrect'
 
         # Clean up - None
         # ===========================================================
