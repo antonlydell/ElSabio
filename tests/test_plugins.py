@@ -38,6 +38,8 @@ class PluginFunctionWithAPIVersion:
     __plugin_api_version__ = '1.0'
 
     def __call__(self, **_kwargs: Any) -> int:
+        r"""Return a fixed value."""
+
         return 2
 
 

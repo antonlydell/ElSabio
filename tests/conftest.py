@@ -8,7 +8,7 @@ r"""Fixtures for testing ElSabio."""
 # Standard library
 import io
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from copy import deepcopy
 from datetime import datetime
 from pathlib import Path
@@ -52,7 +52,7 @@ LOGGER = logging.getLogger()
 
 
 @pytest.fixture(autouse=True)
-def reset_log_handlers():
+def reset_log_handlers() -> Iterator[None]:
     r"""Ensure that log handlers are reset after every test.
 
     This fixture makes sure that tests that use the `capsys` fixture do not cause

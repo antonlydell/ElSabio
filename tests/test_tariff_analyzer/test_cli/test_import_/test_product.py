@@ -148,7 +148,6 @@ def product_parquet_file_with_duplicate_external_id_rows(
 ) -> tuple[Path, str]:
     r"""A product parquet file with duplicate rows of the `external_id` column.
 
-
     Returns
     -------
     file : pathlib.Path
