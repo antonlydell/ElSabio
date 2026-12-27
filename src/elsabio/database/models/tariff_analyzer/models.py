@@ -640,7 +640,7 @@ class FacilityCustomerGroupLink(AuditColumnsMixin, Base):
         ),
     )
     customer_group_id: Mapped[int] = mapped_column(
-        ForeignKey(CustomerGroup.customer_group_id, ondelete='CASCADE')
+        ForeignKey(CustomerGroup.customer_group_id, ondelete='CASCADE'), index=True
     )
 
     facility: Mapped[Facility] = relationship(back_populates='facility_customer_group_links')
