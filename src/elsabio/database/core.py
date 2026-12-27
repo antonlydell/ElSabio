@@ -36,6 +36,8 @@ logger = logging.getLogger(__name__)
 def commit(session: Session, error_msg: str = 'Error committing transaction!') -> OperationResult:
     r"""Commit a database transaction.
 
+    Parameters
+    ----------
     session : elsabio.db.Session
         An active database session.
 

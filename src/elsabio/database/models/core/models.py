@@ -27,7 +27,7 @@ Ratio = Numeric(9, 6)  # Ratios like reactive power / active power
 class Currency(AuditColumnsMixin, Base):
     r"""The currencies of the application.
 
-    Parameters
+    Attributes
     ----------
     currency_id : int
         The unique ID of the currency. The primary key of the table.
@@ -48,7 +48,7 @@ class Currency(AuditColumnsMixin, Base):
     display_decimals : int, default 2
         The number of decimals to display for the currency.
 
-    symbol : str
+    symbol : str or None
         The symbol of the currency.
 
     symbol_minor_unit : str or None
@@ -103,7 +103,7 @@ class Currency(AuditColumnsMixin, Base):
 class Unit(AuditColumnsMixin, Base):
     r"""The units of the application.
 
-    Parameters
+    Attributes
     ----------
     unit_id : int
         The unique ID of the unit. The primary key of the table.
@@ -153,7 +153,7 @@ class Unit(AuditColumnsMixin, Base):
 class SerieType(AuditColumnsMixin, Base):
     r"""The types of meter data series.
 
-    Parameters
+    Attributes
     ----------
     serie_type_id : int
         The unique ID of the serie type. The primary key of the table.
@@ -165,7 +165,8 @@ class SerieType(AuditColumnsMixin, Base):
         A descriptive name of the serie type.
 
     external_id : str or None
-        The unique external ID of the serie type. Is indexed. Max length of 150 characters.
+        The ID of the serie type in the system that the meter data comes from.
+        Max length of 150 characters.
 
     description : str or None
         A description of the serie type.

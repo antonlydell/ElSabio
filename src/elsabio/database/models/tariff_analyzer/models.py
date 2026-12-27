@@ -42,7 +42,7 @@ from elsabio.database.models.core import (
 class FacilityType(AuditColumnsMixin, Base):
     r"""The type of an electricity facility.
 
-    Parameters
+    Attributes
     ----------
     facility_type_id : int
         The unique ID of the facility type. The primary key of the table.
@@ -95,7 +95,7 @@ class FacilityType(AuditColumnsMixin, Base):
 class CustomerType(AuditColumnsMixin, Base):
     r"""The type of customer associated with a facility contract.
 
-    Parameters
+    Attributes
     ----------
     customer_type_id : int
         The unique ID of the customer type. The primary key of the table.
@@ -149,7 +149,7 @@ class CustomerType(AuditColumnsMixin, Base):
 class Product(AuditColumnsMixin, Base):
     r"""A product that can be associated with a facility contract.
 
-    Parameters
+    Attributes
     ----------
     product_id : int
         The unique ID of the product. The primary key of the table.
@@ -205,7 +205,7 @@ class Product(AuditColumnsMixin, Base):
 class Facility(AuditColumnsMixin, Base):
     r"""A facility where electricity is delivered as part of a grid contract.
 
-    Parameters
+    Attributes
     ----------
     facility_id : int
         The unique ID of the facility. The primary key of the table.
@@ -284,7 +284,7 @@ Index(f'{Facility.__tablename__}_facility_type_id_ix', Facility.facility_type_id
 class FacilityContract(AuditColumnsMixin, Base):
     r"""Contract related information of a facility valid per month.
 
-    Parameters
+    Attributes
     ----------
     facility_id : int
         The unique ID of the facility. Part of the primary key of the table.
@@ -385,7 +385,7 @@ Index(f'{FacilityContract.__tablename__}_product_id_ix', FacilityContract.produc
 class CustomerGroupMappingStrategy(AuditColumnsMixin, Base):
     r"""The strategies for how to associate facilities with customer groups.
 
-    Parameters
+    Attributes
     ----------
     mapping_strategy_id : int
         The unique ID of the customer group mapping strategy. The primary key of the table.
@@ -438,7 +438,7 @@ class CustomerGroupMappingStrategy(AuditColumnsMixin, Base):
 class CustomerGroup(AuditColumnsMixin, Base):
     r"""A facility is part of a customer group based on its facility contract information.
 
-    Parameters
+    Attributes
     ----------
     customer_group_id : int
        The unique ID of the customer group. The primary key of the table.
@@ -589,7 +589,7 @@ Index(f'{CustomerGroup.__tablename__}_mapping_strategy_id_ix', CustomerGroup.map
 class FacilityCustomerGroupLink(AuditColumnsMixin, Base):
     r"""The link between a facility and customer group.
 
-    Parameters
+    Attributes
     ----------
     facility_id : int
         The unique ID of the facility. Part of the primary key.
@@ -665,7 +665,7 @@ Index(
 class Tariff(AuditColumnsMixin, Base):
     r"""An electricity tariff.
 
-    Parameters
+    Attributes
     ----------
     tariff_id : int
         The unique ID of the tariff. The primary key of the table.
@@ -835,7 +835,7 @@ Index(f'{Tariff.__tablename__}_currency_id_ix', Tariff.currency_id)
 class TariffCostGroup(AuditColumnsMixin, Base):
     r"""A tariff cost group contains a set of tariff components.
 
-    Parameters
+    Attributes
     ----------
     tariff_cost_group_id : int
         The unique ID of the tariff cost group. The primary key of the table.
@@ -922,7 +922,7 @@ Index(
 class CalcStrategy(AuditColumnsMixin, Base):
     r"""The strategy for how a tariff component type should be calculated.
 
-    Parameters
+    Attributes
     ----------
     calc_strategy_id : int
         The unique ID of the calculation strategy. The primary key of the table.
@@ -979,7 +979,7 @@ class PeriodizeStrategy(AuditColumnsMixin, Base):
     Periodization means how to periodize a calculated revenue/cost into a
     monthly resolution.
 
-    Parameters
+    Attributes
     ----------
     periodize_strategy_id : int
         The unique ID of the periodization strategy. The primary key of the table.
@@ -1033,7 +1033,7 @@ class PeriodizeStrategy(AuditColumnsMixin, Base):
 class TariffComponentType(AuditColumnsMixin, Base):
     r"""The type of a tariff component.
 
-    Parameters
+    Attributes
     ----------
     tariff_component_type_id : int
         The unique ID of the tariff component type. The primary key of the table.
@@ -1158,7 +1158,7 @@ Index('tct_comparison_serie_type_id_ix', TariffComponentType.comparison_serie_ty
 class TariffTariffComponentTypeLink(AuditColumnsMixin, Base):
     r"""The tariff component types available to a tariff.
 
-    Parameters
+    Attributes
     ----------
     tariff_id : int
         The ID of the tariff. Part of the primary key. Foreign key to :attr:`Tariff.tariff_id`.
@@ -1216,7 +1216,7 @@ Index(
 class TariffComponent(AuditColumnsMixin, Base):
     r"""A tariff component with price information.
 
-    Parameters
+    Attributes
     ----------
     tariff_component_id : int
         The unique ID of the tariff component. The primary key of the table.
@@ -1340,7 +1340,7 @@ Index(
 class TariffCostGroupCustomerGroupLink(AuditColumnsMixin, Base):
     r"""The link between a tariff cost group and a customer group.
 
-    Parameters
+    Attributes
     ----------
     tariff_cost_group_id : int
         The ID of the tariff cost group. Part of the primary key.
