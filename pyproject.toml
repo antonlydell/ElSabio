@@ -116,6 +116,22 @@ select = [
     "PL",   # pylint
     "RUF",  # Ruff-specific rules
     "UP",   # pyupgrade
+    # Type annotations
+    "ANN001",  # Missing type hint of a parameter
+    "ANN002",  # Missing type hint of *args
+    "ANN003",  # Missing type hint of **kwargs
+    "ANN2",    # Missing type hint of a return value
+    # Docstrings
+    # The full group D is not used, because it has rules against the style of ElSabio
+    # For example, D202 forbids the blank line after a docstring, and D301 and D411
+    # report the \b that Click needs in a help text.
+    "D100",  # Missing docstring in a module
+    "D101",  # Missing docstring in a class
+    "D102",  # Missing docstring in a method
+    "D103",  # Missing docstring in a function
+    "D104",  # Missing docstring in a package
+    "D205",  # Missing blank line between the summary and the description
+    "D209",  # Closing quotes of a multi-line docstring not on their own line
 ]
 ignore = [
     "E501",     # Line too long ({width} > {limit})
@@ -124,6 +140,13 @@ ignore = [
     "PLR0913",  # Too many arguments in function definition
     "PLR0917",  # Too many positional arguments
 ]
+
+# Import these libraries as modules
+[tool.ruff.lint.flake8-import-conventions]
+banned-from = ["click", "duckdb", "pandas", "streamlit"]
+
+[tool.ruff.lint.flake8-import-conventions.extend-aliases]
+streamlit = "st"
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**.py" = [

@@ -659,7 +659,8 @@ class TestTariffAnalyzerImportFacilityContractCommand:
     ) -> None:
         r"""Test to import meter data with invalid values.
 
-        The columns `serie_type_code` and `ean` contain invalid values."""
+        The columns `serie_type_code` and `ean` contain invalid values.
+        """
 
         # Setup
         # ===========================================================

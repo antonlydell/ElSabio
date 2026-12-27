@@ -46,6 +46,8 @@ class DateRangeParamType(click.ParamType):
     def convert(
         self, value: Any, param: click.Parameter | None, ctx: click.Context | None
     ) -> tuple[datetime, datetime | None]:
+        r"""Convert a date range expression into a start and an end datetime."""
+
         try:
             return parse_date_range_expression(value)
         except ElSabioError as e:
@@ -66,6 +68,8 @@ class IntSequenceParamType(click.ParamType):
     def convert(
         self, value: Any, param: click.Parameter | None, ctx: click.Context | None
     ) -> tuple[int, ...]:
+        r"""Convert a comma separated string of integers into a tuple of integers."""
+
         if not isinstance(value, str):
             self.fail(f'Integer sequence source must be a string! Got {type(value)}', param, ctx)
 
