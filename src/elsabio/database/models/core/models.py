@@ -7,7 +7,6 @@ r"""The core database tables."""
 
 # Standard library
 from datetime import datetime
-from typing import ClassVar
 from uuid import UUID, uuid4
 
 # Third party
@@ -499,22 +498,6 @@ class Currency(AuditColumnsMixin, Base):
         The ID of the user that created the currency.
     """
 
-    columns__repr__: ClassVar[tuple[str, ...]] = (
-        'currency_id',
-        'iso_code',
-        'name',
-        'minor_unit_name',
-        'minor_per_major',
-        'display_decimals',
-        'symbol',
-        'symbol_minor_unit',
-        'description',
-        'updated_at',
-        'updated_by',
-        'created_at',
-        'created_by',
-    )
-
     __tablename__ = 'currency'
 
     currency_id: Mapped[int] = mapped_column(Identity(), primary_key=True)
@@ -559,17 +542,6 @@ class Unit(AuditColumnsMixin, Base):
         The ID of the user that created the unit.
     """
 
-    columns__repr__: ClassVar[tuple[str, ...]] = (
-        'unit_id',
-        'code',
-        'display_name',
-        'description',
-        'updated_at',
-        'updated_by',
-        'created_at',
-        'created_by',
-    )
-
     __tablename__ = 'unit'
 
     unit_id: Mapped[int] = mapped_column(Identity(), primary_key=True)
@@ -612,18 +584,6 @@ class SerieType(AuditColumnsMixin, Base):
     created_by : uuid.UUID or None
         The ID of the user that created the serie type.
     """
-
-    columns__repr__: ClassVar[tuple[str, ...]] = (
-        'serie_type_id',
-        'code',
-        'name',
-        'external_id',
-        'description',
-        'updated_at',
-        'updated_by',
-        'created_at',
-        'created_by',
-    )
 
     __tablename__ = 'serie_type'
 
