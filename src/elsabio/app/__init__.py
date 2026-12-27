@@ -5,8 +5,10 @@
 
 r"""The ElSabio web app."""
 
-# Local
-from elsabio.app.main import APP_PATH
+# Standard library
+from pathlib import Path
+
+APP_PATH = Path(__file__).parent / 'main.py'
 
 # The Public API
 __all__ = ['APP_PATH']

@@ -13,7 +13,9 @@ import streamlit as st
 
 # Local
 from elsabio import exceptions
+from elsabio.app._pages import REQUIRED_ROLES, VIEW, page_resource
 from elsabio.app.components.icons import ICON_ERROR
+from elsabio.authorization import PolicyDecisionPoint, RankPolicy, rule_key
 from elsabio.config import load_config
 from elsabio.database import SQLAlchemyError, create_session_factory
 from elsabio.database.models import Base
@@ -45,3 +47,10 @@ except SQLAlchemyError as e:
     logger.exception(f'Error creating session factory:\n{e!s}')
     st.error('Error connecting to database! Check the logs for more details.', icon=ICON_ERROR)
     st.stop()
+
+pdp: PolicyDecisionPoint = RankPolicy(
+    rules={
+        rule_key(action=VIEW, resource=page_resource(page)): role
+        for page, role in REQUIRED_ROLES.items()
+    }
+)

@@ -8,6 +8,7 @@ r"""The data models of ElSabio."""
 from .core import (
     DEFAULT_ROLES,
     AdminRole,
+    CustomRole,
     PendingRole,
     Role,
     RoleName,
@@ -15,6 +16,7 @@ from .core import (
     SuperuserRole,
     User,
     UserRole,
+    UserType,
     ViewerRole,
 )
 
@@ -23,6 +25,7 @@ __all__ = [
     # core
     'DEFAULT_ROLES',
     'AdminRole',
+    'CustomRole',
     'PendingRole',
     'Role',
     'RoleName',
@@ -30,5 +33,6 @@ __all__ = [
     'SuperuserRole',
     'User',
     'UserRole',
+    'UserType',
     'ViewerRole',
 ]

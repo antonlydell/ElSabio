@@ -13,8 +13,11 @@ upgrade of Streamlit breaks one place with a clear cause.
 
 # Standard library
 import json
+from typing import Any
 
 # Third party
+import pytest
+import streamlit as st
 from streamlit.proto.WidgetStates_pb2 import WidgetState
 from streamlit.runtime.state.common import user_key_from_element_id
 from streamlit.testing.v1 import AppTest
@@ -124,3 +127,35 @@ def column_timezone(df: Dataframe, column: str) -> str | None:
     timezone: str | None = column_config[column].get('type_config', {}).get('timezone')
 
     return timezone
+
+
+def record_navigation_titles(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    r"""Record the titles of the pages in the navigation menu when the app is run.
+
+    AppTest does not give access to the navigation menu. This helper
+    replaces ``st.navigation`` with a function that also records the pages.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Restores ``st.navigation`` after the test.
+
+    Returns
+    -------
+    list[str]
+        The titles of the pages. Empty until the app has been run.
+    """
+
+    titles: list[str] = []
+    navigation = st.navigation
+
+    def record_titles(pages: list[Any], **kwargs: Any) -> Any:
+        r"""Record the titles of the pages and make the navigation."""
+
+        titles[:] = [page.title for page in pages]
+
+        return navigation(pages, **kwargs)
+
+    monkeypatch.setattr(st, 'navigation', record_titles)
+
+    return titles
