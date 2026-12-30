@@ -117,16 +117,17 @@ def get_facility_contract_import_interval(
     """
 
     c_date_id = FacilityContractImportDataFrameModel.c_date_id
-    interval = import_model.aggregate(f'MIN({c_date_id})::date, MAX({c_date_id})::date').fetchone()
 
-    if interval is None:
+    # An aggregate without groups gives one row, with NULL values when the input has no rows.
+    rows = import_model.aggregate(f'MIN({c_date_id})::date, MAX({c_date_id})::date').fetchall()
+    start_date, end_date = rows[0]
+
+    if start_date is None or end_date is None:
         result = OperationResult(
             ok=False,
-            short_msg=('Could not compute facility contract interval!'),
+            short_msg='Could not compute facility contract interval! The import data has no rows.',
         )
         return date.today(), date.today(), result
-
-    start_date, end_date = interval
 
     return start_date, end_date, OperationResult(ok=True)
 
