@@ -15,76 +15,73 @@ from uuid import uuid4
 # Third party
 import pytest
 import streamlit as st
-import streamlit_passwordless as stp
 from streamlit.testing.v1 import AppTest
 
 # Local
 from elsabio.app import APP_PATH
+from elsabio.app._pages import Pages
 from elsabio.database import URL, SessionFactory
 from elsabio.database.models.tariff_analyzer import Tariff
+from elsabio.models import (
+    AdminRole,
+    PendingRole,
+    Role,
+    SuperuserRole,
+    User,
+    UserRole,
+    ViewerRole,
+)
 from tests.config import APP_TEST_TIMEOUT, BUSINESS_TIMEZONE
 
 
-def _signed_in_user(role: stp.Role) -> stp.User:
-    r"""Create a signed in user with the supplied role.
+def _logged_in_user(role: Role) -> User:
+    r"""Create a logged-in user with the supplied role."""
 
-    Parameters
-    ----------
-    role : streamlit_passwordless.Role
-        The role of the user.
+    return User(user_id=uuid4(), displayname=f'Ada the {role.name}', role=role)
 
-    Returns
-    -------
-    streamlit_passwordless.User
-        The signed in user.
-    """
 
-    user_id = uuid4()
+def _reset_app(monkeypatch: pytest.MonkeyPatch) -> None:
+    r"""Remove the modules and the cached data of the app from an earlier test."""
 
-    return stp.User(
-        user_id=user_id,
-        username=f'{role.name.lower()}@elsabio.com',
-        role=role,
-        sign_in=stp.UserSignIn(
-            user_id=user_id,
-            sign_in_timestamp=datetime(2025, 10, 1, 12, 0, 0),
-            success=True,
-            origin='http://localhost:8501',
-            device='Firefox',
-            country='SE',
-            credential_nickname='ElSabio',
-            credential_id='credential_id',
-            sign_in_type='passkey_signin',
-        ),
-    )
+    for module in [name for name in sys.modules if name.startswith('elsabio.app')]:
+        monkeypatch.delitem(sys.modules, module, raising=False)
+
+    st.cache_data.clear()
 
 
 @pytest.fixture
-def viewer() -> stp.User:
-    r"""A signed in user with the Viewer role."""
+def pending() -> User:
+    r"""A logged-in user with the Pending role."""
 
-    return _signed_in_user(role=stp.ViewerRole)
-
-
-@pytest.fixture
-def user() -> stp.User:
-    r"""A signed in user with the User role."""
-
-    return _signed_in_user(role=stp.UserRole)
+    return _logged_in_user(role=PendingRole)
 
 
 @pytest.fixture
-def superuser() -> stp.User:
-    r"""A signed in user with the Superuser role."""
+def viewer() -> User:
+    r"""A logged-in user with the Viewer role."""
 
-    return _signed_in_user(role=stp.SuperUserRole)
+    return _logged_in_user(role=ViewerRole)
 
 
 @pytest.fixture
-def admin() -> stp.User:
-    r"""A signed in user with the Admin role."""
+def user() -> User:
+    r"""A logged-in user with the User role."""
 
-    return _signed_in_user(role=stp.AdminRole)
+    return _logged_in_user(role=UserRole)
+
+
+@pytest.fixture
+def superuser() -> User:
+    r"""A logged-in user with the Superuser role."""
+
+    return _logged_in_user(role=SuperuserRole)
+
+
+@pytest.fixture
+def admin() -> User:
+    r"""A logged-in user with the Admin role."""
+
+    return _logged_in_user(role=AdminRole)
 
 
 @pytest.fixture
@@ -117,14 +114,29 @@ def app(
         f'Config file "{config_file_path}" does not point to test database "{db_url}"!'
     )
 
-    for module in [name for name in sys.modules if name.startswith('elsabio.app')]:
-        monkeypatch.delitem(sys.modules, module, raising=False)
-
-    st.cache_data.clear()
+    _reset_app(monkeypatch)
 
     config_file_path.write_text(f"timezone = '{BUSINESS_TIMEZONE}'\n{config_data_str}")
 
     return AppTest.from_file(str(APP_PATH), default_timeout=APP_TEST_TIMEOUT)
+
+
+@pytest.fixture
+def init_page(
+    config_file_from_config_env_var: tuple[Path, str, dict[str, Any]],  # noqa: ARG001
+    monkeypatch: pytest.MonkeyPatch,
+) -> AppTest:
+    r"""An app test of the init page with a database that does not exist yet.
+
+    Returns
+    -------
+    streamlit.testing.v1.AppTest
+        The app test of the init page.
+    """
+
+    _reset_app(monkeypatch)
+
+    return AppTest.from_file(str(APP_PATH.parent / Pages.INIT), default_timeout=APP_TEST_TIMEOUT)
 
 
 @pytest.fixture

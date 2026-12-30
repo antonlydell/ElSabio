@@ -6,7 +6,7 @@
 r"""The controller of the init page."""
 
 # Local
-from elsabio.app.views.init import create_admin_user, initialize, title
+from elsabio.app.views.init import initialize, title
 from elsabio.database import URL, Session
 
 
@@ -23,5 +23,4 @@ def controller(session: Session, db_url: str | URL) -> None:
     """
 
     title()
-    initialize(_session=session, db_url=db_url)
-    create_admin_user(session=session)
+    initialize(session=session, db_url=db_url)

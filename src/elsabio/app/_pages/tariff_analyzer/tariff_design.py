@@ -9,8 +9,8 @@ r"""The entry point of the Tariff Design page."""
 import streamlit as st
 
 # Local
-from elsabio.app._pages import REQUIRED_ROLES, Pages
-from elsabio.app.auth import authorized
+from elsabio.app._pages import VIEW, Pages, page_resource
+from elsabio.app.authorization import authorized
 from elsabio.app.controllers.tariff_analyzer.tariff_design import controller
 from elsabio.app.info import APP_HOME_PAGE_URL, APP_ISSUES_PAGE_URL, MAINTAINER_INFO
 from elsabio.app.resources import cm, session_factory
@@ -21,7 +21,7 @@ ABOUT = f"""Create, price and calculate the tariffs of the grid company.
 """
 
 
-@authorized(role=REQUIRED_ROLES[Pages.TARIFF_DESIGN], redirect=Pages.SIGN_IN)
+@authorized(action=VIEW, resource=page_resource(Pages.TARIFF_DESIGN), redirect=Pages.SIGN_IN)
 def tariff_design_page() -> None:
     r"""Run the Tariff Design page of the ElSabio web app."""
 

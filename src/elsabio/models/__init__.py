@@ -5,11 +5,34 @@
 
 r"""The data models of ElSabio."""
 
-from .core import SerieTypeMappingDataFrameModel, User
+from .core import (
+    DEFAULT_ROLES,
+    AdminRole,
+    CustomRole,
+    PendingRole,
+    Role,
+    RoleName,
+    SerieTypeMappingDataFrameModel,
+    SuperuserRole,
+    User,
+    UserRole,
+    UserType,
+    ViewerRole,
+)
 
 # The Public API
 __all__ = [
     # core
+    'DEFAULT_ROLES',
+    'AdminRole',
+    'CustomRole',
+    'PendingRole',
+    'Role',
+    'RoleName',
     'SerieTypeMappingDataFrameModel',
+    'SuperuserRole',
     'User',
+    'UserRole',
+    'UserType',
+    'ViewerRole',
 ]

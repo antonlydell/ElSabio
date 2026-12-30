@@ -28,7 +28,6 @@ from elsabio.config.core import (
     CONFIG_FILE_ENV_VAR,
     CONFIG_FILE_PATH,
     SECRETS_FILE_ENV_VAR,
-    BitwardenPasswordlessConfig,
     DatabaseConfig,
     Language,
 )
@@ -58,9 +57,6 @@ class ConfigManager(BaseSettings):
     database : elsabio.config.DatabaseConfig
         The database configuration.
 
-    bwp : elsabio.config.BitwardenPasswordlessConfig
-        The configuration for Bitwarden Passwordless.dev.
-
     tariff_analyzer : elsabio.config.TariffAnalyzerConfig
         The configuration for the Tariff Analyzer module.
 
@@ -75,7 +71,6 @@ class ConfigManager(BaseSettings):
     languages: tuple[Language, ...] = (Language.EN,)
     default_language: Language = Language.EN
     database: DatabaseConfig = Field(default_factory=DatabaseConfig)
-    bwp: BitwardenPasswordlessConfig
     tariff_analyzer: TariffAnalyzerConfig = Field(default_factory=TariffAnalyzerConfig)
     logging: LoggingConfig = Field(default_factory=LoggingConfig)
 

@@ -21,7 +21,6 @@ from sqlalchemy import select
 import elsabio.cli.main
 import elsabio.config.config
 from elsabio.config import (
-    BitwardenPasswordlessConfig,
     ConfigManager,
     DatabaseConfig,
     ImportMethod,
@@ -768,9 +767,7 @@ def config_data_import_method_file(
         .replace(':max_reactive_power_cons_data_path', str(max_reactive_power_cons_input_path))
     )
 
-    database_config = {'url': db_url, 'create_database': True}
-
-    bwp_config = {'public_key': 'bwp_public_key', 'private_key': 'bwp_private_key'}
+    database_config = {'url': db_url}
 
     tariff_analyzer = {
         'enabled': True,
@@ -795,7 +792,6 @@ def config_data_import_method_file(
 
     config = {
         'database': database_config,
-        'bwp': bwp_config,
         'tariff_analyzer': tariff_analyzer,
     }
 
@@ -850,11 +846,10 @@ def mocked_load_config_with_no_import_data(
     """
 
     engine = sqlite_db_with_2_facilities.kw['bind']
-    db_cfg = DatabaseConfig(url=str(engine.url), create_database=False)
+    db_cfg = DatabaseConfig(url=str(engine.url))
 
     cm = ConfigManager(
         database=db_cfg,
-        bwp=BitwardenPasswordlessConfig(public_key='public_key', private_key='private_key'),
     )
 
     m = Mock(spec_set=load_config, name='mocked_load_config', return_value=cm)
@@ -903,7 +898,6 @@ def config_calc_tariff(
 
     config = {
         'database': {'url': db_url},
-        'bwp': {'public_key': 'bwp_public_key', 'private_key': 'bwp_private_key'},
         'tariff_analyzer': {'data_dir': data_dir},
     }
 

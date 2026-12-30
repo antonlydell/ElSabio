@@ -11,9 +11,7 @@ from pathlib import Path
 from typing import Any
 
 # Third party
-import streamlit_passwordless as stp
 from pydantic import (
-    AnyHttpUrl,
     BaseModel,
     ConfigDict,
     Field,
@@ -39,8 +37,6 @@ CONFIG_FILE_PATH = CONFIG_DIR / CONFIG_FILENAME
 CONFIG_FILE_ENV_VAR = 'ELSABIO_CONFIG_FILE'
 
 SECRETS_FILE_ENV_VAR = 'ELSABIO_SECRETS_FILE'
-
-BITWARDEN_PASSWORDLESS_API_URL = stp.BITWARDEN_PASSWORDLESS_API_URL
 
 
 class Language(StrEnum):
@@ -68,9 +64,12 @@ class PluginType(StrEnum):
 
 
 class BaseConfigModel(BaseModel):
-    r"""The base model that all configuration models inherit from."""
+    r"""The base model that all configuration models inherit from.
 
-    model_config = ConfigDict(frozen=True, arbitrary_types_allowed=True)
+    An option that the model does not know is rejected.
+    """
+
+    model_config = ConfigDict(frozen=True, arbitrary_types_allowed=True, extra='forbid')
 
     def __init__(self, **kwargs: Any) -> None:
         try:
@@ -79,7 +78,7 @@ class BaseConfigModel(BaseModel):
             raise exceptions.ConfigError(str(e)) from None
 
 
-class PluginConfig(BaseConfigModel):  # type: ignore [no-redef]
+class PluginConfig(BaseConfigModel):
     r"""The configuration of a plugin.
 
     Parameters
@@ -127,18 +126,6 @@ class DatabaseConfig(BaseConfigModel):
     url : str or sqlalchemy.URL, default 'sqlite:///ElSabio.db'
         The SQLAlchemy database url of the ElSabio database.
 
-    autoflush : bool, default False
-        Automatically flush pending changes within the session
-        to the database before executing new SQL statements.
-
-    expire_on_commit : bool, default False
-        If True make the connection between the models and the database expire
-        after a transaction within a session has been committed and if False make
-        the database models accessible after the commit.
-
-    create_database : bool, default True
-        If True the database table schema will be created if it does not exist.
-
     connect_args : dict[Any, Any], default dict()
         Additional arguments sent to the database driver upon
         connection that further customizes the connection.
@@ -147,12 +134,7 @@ class DatabaseConfig(BaseConfigModel):
         Additional keyword arguments passed to the :func:`sqlalchemy.create_engine` function.
     """
 
-    model_config = ConfigDict(frozen=True, arbitrary_types_allowed=True)
-
     url: str | URL = Field(default='sqlite:///ElSabio.db', validate_default=True)
-    autoflush: bool = False
-    expire_on_commit: bool = False
-    create_database: bool = True
     connect_args: dict[Any, Any] = Field(default_factory=dict)
     engine_config: dict[str, Any] = Field(default_factory=dict)
 
@@ -165,26 +147,3 @@ class DatabaseConfig(BaseConfigModel):
             return make_url(url)
         except SQLAlchemyError as e:
             raise ValueError(f'{type(e).__name__} : {e!s}') from None
-
-
-class BitwardenPasswordlessConfig(BaseConfigModel):
-    r"""The configuration for Bitwarden Passwordless.dev.
-
-    Bitwarden Passwordless.dev handles the passkey registration and authentication.
-
-    Parameters
-    ----------
-    public_key : str
-         The public key of the Bitwarden Passwordless.dev backend API.
-
-    private_key : str
-         The private key of the Bitwarden Passwordless.dev backend API.
-
-    url : pydantic.AnyHttpUrl or str, default default 'https://v4.passwordless.dev'
-        The base url of the backend API of Bitwarden Passwordless.dev. Specify this url
-        if you are self-hosting Bitwarden Passwordless.dev.
-    """
-
-    public_key: str
-    private_key: str
-    url: AnyHttpUrl = stp.BITWARDEN_PASSWORDLESS_API_URL

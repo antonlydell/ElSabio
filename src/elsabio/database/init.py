@@ -3,17 +3,27 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # See the LICENSE file in the project root for details.
 
-r"""Initialize a database with the default data."""
+r"""Initialize a database with the tables and the default data."""
+
+# Third party
+from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
 
 # Local
 from elsabio.core import OperationResult
-from elsabio.database.core import Session, commit, create_default_roles
-from elsabio.database.models import add_default_core_models_to_session
+from elsabio.database.core import Session, commit, failed_result
+from elsabio.database.models import Base, Role, add_default_core_models_to_session
 from elsabio.database.models.tariff_analyzer import add_default_tariff_analyzer_models_to_session
+
+# The code of the result when the database already has the default data.
+ALREADY_INITIALIZED = 'already_initialized'
 
 
 def init(session: Session) -> OperationResult:
-    r"""Initialize a database with the default data.
+    r"""Create the tables of a database and add the default data.
+
+    Tables that exist are not changed. A database that already
+    has the default data gives a failed result with the code :data:`ALREADY_INITIALIZED`.
 
     Parameters
     ----------
@@ -26,8 +36,22 @@ def init(session: Session) -> OperationResult:
         The result of initializing the database.
     """
 
-    create_default_roles(session=session, commit=False)
+    error_msg = 'Error initializing database!'
+
+    try:
+        Base.metadata.create_all(bind=session.connection())
+        has_role = session.scalars(select(Role.role_id).limit(1)).first() is not None
+    except SQLAlchemyError as e:
+        session.rollback()
+
+        return failed_result(error=e, error_msg=error_msg)
+
+    # The default data is added in one transaction, so a role means that all of it exists.
+    if has_role:
+        msg = 'The database is already initialized!'
+        return OperationResult(ok=False, short_msg=msg, long_msg=msg, code=ALREADY_INITIALIZED)
+
     add_default_core_models_to_session(session=session)
     add_default_tariff_analyzer_models_to_session(session=session)
 
-    return commit(session=session, error_msg='Error initializing database!')
+    return commit(session=session, error_msg=error_msg)

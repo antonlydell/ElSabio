@@ -17,14 +17,12 @@ from zoneinfo import ZoneInfo
 
 # Third party
 import pytest
-from sqlalchemy import create_engine, make_url
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy import make_url
 
 # Local
 import elsabio.config.config
 import elsabio.operations.file
 from elsabio.config import (
-    BITWARDEN_PASSWORDLESS_API_URL,
     LOGGING_DEFAULT_DATETIME_FORMAT,
     LOGGING_DEFAULT_FORMAT,
     Language,
@@ -40,7 +38,7 @@ from elsabio.config.tariff_analyzer import (
     DEFAULT_TARIFF_VALUE_FACILITY_DIR,
     DEFAULT_TARIFF_VALUE_TOTAL_DIR,
 )
-from elsabio.database import URL, SessionFactory, init
+from elsabio.database import URL, SessionFactory, create_session_factory, init
 from elsabio.database.models import Base
 from tests.config import STATIC_FILES_CONFIG_BASE_DIR
 
@@ -104,18 +102,10 @@ def config_data(tmp_path: Path) -> tuple[str, dict[str, Any]]:
 
     database_config = {
         'url': tuple(make_url(db_url_str)),
-        'autoflush': False,
-        'expire_on_commit': True,
-        'create_database': True,
         'connect_args': {'timeout': 30},
         'engine_config': {'echo': True},
     }
 
-    bwp_config = {
-        'public_key': 'bwp_public_key',
-        'private_key': 'bwp_private_key',
-        'url': BITWARDEN_PASSWORDLESS_API_URL,
-    }
     tariff_analyzer = {
         'enabled': True,
         'data_dir': DEFAULT_DATA_DIR,
@@ -172,7 +162,6 @@ def config_data(tmp_path: Path) -> tuple[str, dict[str, Any]]:
         'languages': (Language.EN,),
         'default_language': Language.EN,
         'database': database_config,
-        'bwp': bwp_config,
         'tariff_analyzer': tariff_analyzer,
         'logging': logging_config,
     }
@@ -370,11 +359,9 @@ def empty_sqlite_db(tmp_path: Path) -> tuple[SessionFactory, URL]:
         The database connection url.
     """
 
-    path = tmp_path / 'ElSabio.db'
-    engine = create_engine(url=f'sqlite:///{path}')
-    db_url = make_url(f'sqlite:///{path}')
-    session_factory = sessionmaker(bind=engine)
-    Base.metadata.create_all(bind=engine)
+    db_url = make_url(f'sqlite:///{tmp_path / "ElSabio.db"}')
+    session_factory = create_session_factory(url=db_url)
+    Base.metadata.create_all(bind=session_factory.kw['bind'])
 
     return session_factory, db_url
 

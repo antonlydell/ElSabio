@@ -73,7 +73,7 @@ def main(page: str, config: Path, streamlit_options: tuple[str, ...]) -> None:
     \b
     Examples
     --------
-    Initialize the ElSabio database and create an admin user:
+    Initialize the ElSabio database:
         $ elsabio-web --page init
 
     \b
