@@ -135,23 +135,10 @@ def validate_duplicate_rows(
     """
 
     cols = cols if cols else model.columns
-    select_str = ', '.join(c for c in cols)
-    select_str = f'{select_str}\n, COUNT(*) AS {count_colname}'
+    group_by_str = ', '.join(c for c in cols)
+    select_str = f'{group_by_str}, COUNT(*) AS {count_colname}'
 
-    rel_name = 'rel'
-
-    query = f"""\
-SELECT
-    {select_str}
-
-FROM {rel_name}
-
-GROUP BY ALL
-
-HAVING COUNT(*) > 1
-"""  # noqa: S608
-
-    rel = model.query(virtual_table_name=rel_name, sql_query=query)
+    rel = model.aggregate(select_str, group_expr=group_by_str).filter(f'{count_colname} > 1')
 
     if exclude_rows_with_nulls:
         rel = rel.filter('OR '.join(f'{c} IS NOT NULL' for c in exclude_rows_with_nulls))
