@@ -176,16 +176,13 @@ def active_energy_cons_parquet_file_with_duplicate_rows(
 
     assert data is not None, 'Missing configuration for "tariff_analyzer.data.active_energy_cons"!'
 
-    c_serie_type_code = SerieValueImportDataFrameModel.c_serie_type_code
     c_ean = SerieValueImportDataFrameModel.c_ean
-    c_date_id = SerieValueImportDataFrameModel.c_date_id
     c_serie_value = SerieValueImportDataFrameModel.c_serie_value
-    id_cols = [c_serie_type_code, c_ean, c_date_id]
 
-    df = active_energy_cons_model_to_import.df.copy()
-    duplicate_row = df.shape[0] + 1
-    df.loc[duplicate_row, id_cols] = df.loc[7, id_cols]  # type: ignore[index]
-    df.loc[duplicate_row, c_serie_value] = 89
+    df = active_energy_cons_model_to_import.df
+    duplicate_row = df.loc[[7]].set_axis([df.shape[0] + 1])
+    duplicate_row[c_serie_value] = 89
+    df = pd.concat([df, duplicate_row])
     ean_code = str(df.loc[7, c_ean])
 
     file = data.path / 'active_energy_cons.parquet'
@@ -308,7 +305,7 @@ class TestTariffAnalyzerImportFacilityContractCommand:
     def load_imported_meter_data(self, path: Path) -> pd.DataFrame:
         r"""Helper method to load imported meter data from parquet files."""
 
-        return (
+        df: pd.DataFrame = (
             duckdb.read_parquet(
                 f'{path}/*.parquet',
                 hive_partitioning=True,
@@ -317,6 +314,8 @@ class TestTariffAnalyzerImportFacilityContractCommand:
             .astype(SerieValueDataFrameModel.dtypes)
             .sort_values(self.sort_values_by)
         )
+
+        return df
 
     @pytest.mark.usefixtures(
         'default_config_file_location_does_not_exist',
@@ -533,7 +532,7 @@ class TestTariffAnalyzerImportFacilityContractCommand:
 
             assert cfg is not None, f'Missing configuration "tariff_analyzer.data.{source}"!'
 
-            patterns_exp.append(f'{cfg.path}/*.parquet')
+            patterns_exp.append(str(cfg.path / '*.parquet'))
 
         runner = CliRunner()
         args = ['ta', 'import', 'meter-data']

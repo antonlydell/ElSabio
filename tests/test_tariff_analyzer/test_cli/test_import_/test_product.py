@@ -414,7 +414,7 @@ class TestTariffAnalyzerImportProductCommand:
             f'Missing configuration "tariff_analyzer.data.{DataSource.PRODUCT}"!'
         )
 
-        pattern_exp = f'{cfg.path}/*.parquet'
+        pattern_exp = str(cfg.path / '*.parquet')
 
         runner = CliRunner()
         args = ['ta', 'import', 'product']

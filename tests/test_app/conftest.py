@@ -112,7 +112,8 @@ def app(
     config_file_path, config_data_str, _ = config_file_from_config_env_var
     _, db_url = initialized_sqlite_db
 
-    assert str(db_url) in config_data_str, (
+    assert db_url.database is not None, 'db_url.database is None'
+    assert db_url.database in config_data_str, (
         f'Config file "{config_file_path}" does not point to test database "{db_url}"!'
     )
 

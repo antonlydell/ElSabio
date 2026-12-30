@@ -51,7 +51,7 @@ def read_parquet(
         result = OperationResult(
             ok=False, short_msg=f'The parquet file path "{path}" does not exist!'
         )
-        rel = duckdb.sql('SELECT NULL')
+        rel = duckdb.values([None])
         return rel, result
 
     pattern = str(path / '*.parquet') if path.is_dir() else str(path)
@@ -65,7 +65,7 @@ def read_parquet(
             short_msg=str(e),
             code=f'{e.__module__}.{e.__class__.__name__}',
         )
-        rel = duckdb.sql('SELECT NULL')
+        rel = duckdb.values([None])
     else:
         result = OperationResult(ok=True)
 
@@ -119,7 +119,7 @@ def read_meter_data_parquet_hive(
         result = OperationResult(
             ok=False, short_msg=f'The parquet file path "{path}" does not exist!'
         )
-        rel = duckdb.sql('SELECT NULL')
+        rel = duckdb.values([None])
         return rel, result
 
     c_serie_type_code = SerieValueDataFrameModel.c_serie_type_code
@@ -141,7 +141,7 @@ def read_meter_data_parquet_hive(
             short_msg=str(e),
             code=f'{e.__module__}.{e.__class__.__name__}',
         )
-        return duckdb.sql('SELECT NULL'), result
+        return duckdb.values([None]), result
 
     if order_by:
         order = ', '.join(f'{c} {asc_desc}' for c, asc_desc in order_by)
@@ -193,7 +193,6 @@ def write_parquet(
             short_msg=str(e),
             code=f'{e.__module__}.{e.__class__.__name__}',
         )
-        rel = duckdb.sql('SELECT NULL')
     else:
         result = OperationResult(ok=True)
 

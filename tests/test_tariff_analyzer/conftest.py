@@ -500,7 +500,9 @@ def tariff_component_type_df() -> pd.DataFrame:
         )
     )
 
-    return duckdb.read_csv(str(file), sep=';').select(f'* EXCLUDE({exclude_cols})').df()
+    df: pd.DataFrame = duckdb.read_csv(str(file), sep=';').select(f'* EXCLUDE({exclude_cols})').df()
+
+    return df
 
 
 @pytest.fixture(scope='session')
@@ -516,7 +518,11 @@ def tariff_component_df() -> pd.DataFrame:
     file = STATIC_FILES_TARIFF_ANALYZER_BASE_DIR / 'tariff_component.csv'
     assert file.exists(), f'File "{file}" does not exist!'
 
-    return duckdb.read_csv(str(file), sep=';').select('* EXCLUDE(unit, description)').df()
+    df: pd.DataFrame = (
+        duckdb.read_csv(str(file), sep=';').select('* EXCLUDE(unit, description)').df()
+    )
+
+    return df
 
 
 @pytest.fixture(scope='session')
