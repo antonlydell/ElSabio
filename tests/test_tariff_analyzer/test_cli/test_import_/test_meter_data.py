@@ -533,7 +533,7 @@ class TestTariffAnalyzerImportFacilityContractCommand:
 
             assert cfg is not None, f'Missing configuration "tariff_analyzer.data.{source}"!'
 
-            patterns_exp.append(f'{cfg.path}/*.parquet')
+            patterns_exp.append(str(cfg.path / '*.parquet'))
 
         runner = CliRunner()
         args = ['ta', 'import', 'meter-data']
