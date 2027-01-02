@@ -7,6 +7,7 @@ r"""The authentication of the users of ElSabio."""
 
 # Local
 from .models import INVALID_CLAIMS, Device, LoginErrorCode
+from .resolve import resolve_login
 
 # The Public API
 __all__ = [
@@ -14,4 +15,6 @@ __all__ = [
     'INVALID_CLAIMS',
     'Device',
     'LoginErrorCode',
+    # resolve
+    'resolve_login',
 ]
