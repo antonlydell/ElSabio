@@ -9,6 +9,7 @@ r"""The database of ElSabio."""
 from . import models
 from .core import (
     URL,
+    IntegrityError,
     Session,
     SessionFactory,
     SQLAlchemyError,
@@ -27,6 +28,7 @@ from .init import ALREADY_INITIALIZED, init
 __all__ = [
     # core
     'URL',
+    'IntegrityError',
     'Session',
     'SessionFactory',
     'SQLAlchemyError',

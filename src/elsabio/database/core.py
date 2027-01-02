@@ -16,6 +16,7 @@ from sqlalchemy import URL as URL
 from sqlalchemy import Engine, create_engine, event, update
 from sqlalchemy import make_url as make_url
 from sqlalchemy.engine.interfaces import DBAPIConnection
+from sqlalchemy.exc import IntegrityError as IntegrityError
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session as Session
 from sqlalchemy.orm import sessionmaker
