@@ -7,6 +7,9 @@ timeout = 30
 [database.engine_config]
 echo = true
 
+[login]
+allowed_issuers = ['https://idp.example.com']
+
 [logging]
 disabled = false
 min_log_level = 'INFO'

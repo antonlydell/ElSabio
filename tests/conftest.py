@@ -10,7 +10,7 @@ import io
 import logging
 from collections.abc import Callable, Iterator
 from copy import deepcopy
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -28,6 +28,7 @@ from elsabio.config import (
     Language,
     LogLevel,
     Stream,
+    UserRegistration,
 )
 from elsabio.config.tariff_analyzer import (
     DEFAULT_DATA_DIR,
@@ -106,6 +107,14 @@ def config_data(tmp_path: Path) -> tuple[str, dict[str, Any]]:
         'engine_config': {'echo': True},
     }
 
+    login = {
+        'user_registration': UserRegistration.PENDING,
+        'allowed_issuers': ('https://idp.example.com',),
+        'max_session_age': timedelta(hours=8),
+        'invitation_validity': timedelta(hours=48),
+        'base_url': None,
+    }
+
     tariff_analyzer = {
         'enabled': True,
         'data_dir': DEFAULT_DATA_DIR,
@@ -162,6 +171,7 @@ def config_data(tmp_path: Path) -> tuple[str, dict[str, Any]]:
         'languages': (Language.EN,),
         'default_language': Language.EN,
         'database': database_config,
+        'login': login,
         'tariff_analyzer': tariff_analyzer,
         'logging': logging_config,
     }

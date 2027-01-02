@@ -32,6 +32,7 @@ from elsabio.config.core import (
     Language,
 )
 from elsabio.config.log import LoggingConfig
+from elsabio.config.login import LoginConfig
 from elsabio.config.tariff_analyzer import TariffAnalyzerConfig
 
 
@@ -57,6 +58,9 @@ class ConfigManager(BaseSettings):
     database : elsabio.config.DatabaseConfig
         The database configuration.
 
+    login : elsabio.config.LoginConfig
+        The configuration of the login.
+
     tariff_analyzer : elsabio.config.TariffAnalyzerConfig
         The configuration for the Tariff Analyzer module.
 
@@ -71,6 +75,7 @@ class ConfigManager(BaseSettings):
     languages: tuple[Language, ...] = (Language.EN,)
     default_language: Language = Language.EN
     database: DatabaseConfig = Field(default_factory=DatabaseConfig)
+    login: LoginConfig = Field(default_factory=LoginConfig)
     tariff_analyzer: TariffAnalyzerConfig = Field(default_factory=TariffAnalyzerConfig)
     logging: LoggingConfig = Field(default_factory=LoggingConfig)
 

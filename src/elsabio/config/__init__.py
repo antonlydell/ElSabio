@@ -37,6 +37,7 @@ from elsabio.config.log import (
     Stream,
     StreamLogHandler,
 )
+from elsabio.config.login import LoginConfig, UserRegistration
 from elsabio.config.tariff_analyzer import TariffAnalyzerConfig
 
 # The Public API
@@ -73,6 +74,9 @@ __all__ = [
     'LogLevel',
     'Stream',
     'StreamLogHandler',
+    # login
+    'LoginConfig',
+    'UserRegistration',
     # tariff_analyzer
     'TariffAnalyzerConfig',
 ]
